@@ -1,3 +1,4 @@
+// Mat M(n);  ->  M.pow(exp, mod)
 struct Mat {
     int n;
     vector<vector<ll>> a;

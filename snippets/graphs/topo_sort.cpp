@@ -1,3 +1,4 @@
+// Topo tp(n, g); (1-indexed)  ->  tp.dag, tp.order
 struct Topo {
     vector<int> order;
     bool dag = true;

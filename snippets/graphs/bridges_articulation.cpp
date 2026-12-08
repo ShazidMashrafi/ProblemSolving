@@ -1,3 +1,4 @@
+// Bridges br(n, g); (1-indexed)  ->  br.bridges, br.cut
 struct Bridges {
     int timer = 0;
     vector<int> tin, low;

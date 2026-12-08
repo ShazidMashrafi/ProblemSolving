@@ -1,3 +1,4 @@
+// BitTrie bt;  ->  bt.insert(x), bt.max_xor(x)
 struct BitTrie {
     static const int BITS = 30; // 60 for ll
     struct Node {

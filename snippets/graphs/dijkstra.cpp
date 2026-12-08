@@ -1,3 +1,4 @@
+// Dijkstra dj(n, src, g); (1-indexed, g[u] = {{v, w}})
 struct Dijkstra {
     ll INF = 1e18;
     vector<ll> dist;

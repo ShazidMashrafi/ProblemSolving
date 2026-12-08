@@ -1,3 +1,4 @@
+// SparseTable<ll> st(a); (0-indexed)
 template <typename T>
 struct SparseTable {
     int n;

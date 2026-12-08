@@ -78,6 +78,7 @@ using namespace std;
 #define dbg(...)
 #endif
 #define  ll  long long
+#define  int long long
 #define  endl  '\n'
 #define  ff  first
 #define  ss  second
@@ -210,6 +211,7 @@ while (lo <= hi) {
 
 ##### mo_algorithm
 ```cpp
+// Mo mo; or Mo mo(max_val);  ->  mo.solve(n, qs)
 struct Mo {
     int B;
     struct Query {
@@ -284,6 +286,7 @@ ll ternary_search_int(ll l, ll r, auto f) {
 
 ##### bit_trie
 ```cpp
+// BitTrie bt;  ->  bt.insert(x), bt.max_xor(x)
 struct BitTrie {
     static const int BITS = 30; // 60 for ll
     struct Node {
@@ -369,6 +372,7 @@ struct BitTrie {
 
 ##### dsu
 ```cpp
+// DSU dsu(n); (1-indexed)
 struct DSU {
     vector<int> par, siz;
     int comps;
@@ -406,6 +410,7 @@ struct DSU {
 
 ##### merge_sort_tree
 ```cpp
+// MSTree mst(a); (0-indexed)
 struct MSTree {
     int n;
     vector<vector<int>> tree;
@@ -453,6 +458,7 @@ typedef tree<int, null_type, less<int>, rb_tree_tag, tree_order_statistics_node_
 
 ##### persistent_segtree
 ```cpp
+// PST pst(n); (0-indexed)  ->  pst.update(pos, val), pst.query(ver, l, r)
 struct PST {
     struct Node {
         int l = 0, r = 0;
@@ -510,41 +516,48 @@ struct PST {
 
 ##### segtree
 ```cpp
-template <typename T>
+// SegTree st(a); or SegTree st(n); (0-indexed)
 struct SegTree {
+    struct Node {
+        ll val = 0; // neutral: sum/gcd: 0, min: INF, max: -INF
+        Node() {}
+        Node(ll v) { // leaf value (add fields for multi-value)
+            val = v;
+        }
+    };
+
+    Node merge(const Node& a, const Node& b) {
+        Node res;
+        res.val = a.val + b.val; // min(a,b), max(a,b), gcd(a,b)
+        return res;
+    }
+
     int n;
-    vector<T> tree;
-    T neutral = 0; // min: INF, max: -INF, sum/gcd: 0
+    vector<Node> tree;
 
-    T merge(T a, T b) {
-        return a + b; // min(a,b), max(a,b), gcd(a,b)
-    }
-
-    SegTree(int n = 0, T def = 0) : n(n), neutral(def), tree(2 * n, def) {}
-
-    SegTree(auto& arr, T def = 0) : neutral(def) {
-        build(arr);
-    }
+    SegTree(int n = 0) : n(n), tree(2 * n) {}
+    SegTree(auto& arr) { build(arr); }
 
     void build(auto& arr) {
         n = arr.size();
-        tree.assign(2 * n, neutral);
-        for (int i = 0; i < n; i++) tree[n + i] = arr[i];
+        tree.assign(2 * n, Node());
+        for (int i = 0; i < n; i++) tree[n + i] = Node(arr[i]);
         for (int i = n - 1; i > 0; --i) tree[i] = merge(tree[i << 1], tree[i << 1 | 1]);
     }
 
-    void update(int p, T val) {
+    void update(int p, const Node& val) {
         for (tree[p += n] = val; p > 1; p >>= 1) {
             tree[p >> 1] = merge(tree[p & ~1], tree[p | 1]);
         }
     }
 
-    void add(int p, T val) {
+    void add(int p, const Node& val) {
         update(p, merge(tree[p + n], val));
     }
 
-    T query(int l, int r) {
-        T resL = neutral, resR = neutral;
+    // inclusive [l, r]
+    Node query(int l, int r) {
+        Node resL, resR;
         for (l += n, r += n + 1; l < r; l >>= 1, r >>= 1) {
             if (l & 1) resL = merge(resL, tree[l++]);
             if (r & 1) resR = merge(tree[--r], resR);
@@ -556,37 +569,59 @@ struct SegTree {
 
 ##### segtree_lazy
 ```cpp
+// LazySeg st(a); or LazySeg st(n); (0-indexed)
 struct LazySeg {
-    int n;
-    vector<ll> tree, lazy;
+    struct Node {
+        ll val = 0; // neutral: sum: 0, min: INF, max: -INF
+        Node() {}
+        Node(ll v) { // leaf value (add fields for multi-value)
+            val = v;
+        }
+    };
 
-    LazySeg(int n = 0) : n(n), tree(4 * n, 0), lazy(4 * n, 0) {}
+    Node merge(const Node& a, const Node& b) {
+        Node res;
+        res.val = a.val + b.val; // min(a,b), max(a,b)
+        return res;
+    }
+
+    int n;
+    vector<Node> tree;
+    vector<ll> lazy;
+    vector<bool> has_lazy; // handles range assign 0 cleanly
+
+    LazySeg(int n = 0) : n(n), tree(4 * n), lazy(4 * n, 0), has_lazy(4 * n, false) {}
+    LazySeg(auto& arr) { build(arr); }
 
     void build(auto& arr, int p, int l, int r) {
-        if (l == r) { tree[p] = arr[l]; return; }
+        if (l == r) { tree[p] = Node(arr[l]); return; }
         int mid = (l + r) / 2;
         build(arr, 2 * p, l, mid);
         build(arr, 2 * p + 1, mid + 1, r);
-        tree[p] = tree[2 * p] + tree[2 * p + 1];
+        tree[p] = merge(tree[2 * p], tree[2 * p + 1]);
     }
     void build(auto& arr) {
         n = arr.size();
-        tree.assign(4 * n, 0);
+        tree.assign(4 * n, Node());
         lazy.assign(4 * n, 0);
+        has_lazy.assign(4 * n, false);
         build(arr, 1, 0, n - 1);
     }
 
+    // range add (for range set: tree[p].val = val * (r - l + 1); lazy[p] = val;)
     void apply(int p, int l, int r, ll val) {
-        tree[p] += val * (r - l + 1);
+        tree[p].val += val * (r - l + 1);
         lazy[p] += val;
+        has_lazy[p] = true;
     }
 
     void push(int p, int l, int r) {
-        if (!lazy[p]) return;
+        if (!has_lazy[p]) return;
         int mid = (l + r) / 2;
         apply(2 * p, l, mid, lazy[p]);
         apply(2 * p + 1, mid + 1, r, lazy[p]);
         lazy[p] = 0;
+        has_lazy[p] = false;
     }
 
     void update(int ql, int qr, ll val, int p, int l, int r) {
@@ -595,25 +630,27 @@ struct LazySeg {
         int mid = (l + r) / 2;
         if (ql <= mid) update(ql, qr, val, 2 * p, l, mid);
         if (qr > mid)  update(ql, qr, val, 2 * p + 1, mid + 1, r);
-        tree[p] = tree[2 * p] + tree[2 * p + 1];
+        tree[p] = merge(tree[2 * p], tree[2 * p + 1]);
     }
+    // inclusive [ql, qr]
     void update(int ql, int qr, ll val) { update(ql, qr, val, 1, 0, n - 1); }
 
-    ll query(int ql, int qr, int p, int l, int r) {
+    Node query(int ql, int qr, int p, int l, int r) {
         if (ql <= l && r <= qr) return tree[p];
         push(p, l, r);
         int mid = (l + r) / 2;
-        ll res = 0;
-        if (ql <= mid) res += query(ql, qr, 2 * p, l, mid);
-        if (qr > mid)  res += query(ql, qr, 2 * p + 1, mid + 1, r);
-        return res;
+        if (qr <= mid) return query(ql, qr, 2 * p, l, mid);
+        if (ql > mid)  return query(ql, qr, 2 * p + 1, mid + 1, r);
+        return merge(query(ql, qr, 2 * p, l, mid), query(ql, qr, 2 * p + 1, mid + 1, r));
     }
-    ll query(int ql, int qr) { return query(ql, qr, 1, 0, n - 1); }
+    // inclusive [ql, qr]
+    Node query(int ql, int qr) { return query(ql, qr, 1, 0, n - 1); }
 };
 ```
 
 ##### sparse_table
 ```cpp
+// SparseTable<ll> st(a); (0-indexed)
 template <typename T>
 struct SparseTable {
     int n;
@@ -644,6 +681,7 @@ struct SparseTable {
 
 ##### trie
 ```cpp
+// Trie tr;  ->  tr.insert(s), tr.count(s)
 struct Trie {
     struct Node {
         int next[26] = {};
@@ -692,6 +730,7 @@ struct Trie {
 
 ##### lcs
 ```cpp
+// LCS lcs(s, t);  ->  lcs.len, lcs.ans
 struct LCS {
     string ans;
     int len = 0;
@@ -725,6 +764,7 @@ struct LCS {
 
 ##### lis
 ```cpp
+// LIS lis(a);  ->  lis.len, lis.idx
 struct LIS {
     vector<int> idx;
     int len = 0;
@@ -767,6 +807,7 @@ ll cross(Point a, Point b, Point c) {
     return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 }
 
+// Hull ch(pts);  ->  ch.h  (pts: vector<Point>)
 struct Hull {
     vector<Point> h;
 
@@ -793,6 +834,7 @@ struct Hull {
 
 ##### polygon_area
 ```cpp
+// vector<Point> p;  ->  poly_area2(p)
 struct Point {
     ll x, y;
 };
@@ -814,6 +856,7 @@ ll poly_area2(auto& p) {
 
 ##### 01_bfs
 ```cpp
+// BFS01 b(n, src, g); (1-indexed, g[u] = {{v, w}})
 struct BFS01 {
     int INF = 1e9 + 10;
     vector<int> dist, par;
@@ -852,6 +895,7 @@ struct Edge {
     ll w;
 };
 
+// Bellman bf(n, src, edges); (1-indexed, edges: vector<Edge>)
 struct Bellman {
     ll INF = 1e18;
     vector<ll> dist;
@@ -879,6 +923,7 @@ struct Bellman {
 
 ##### bfs
 ```cpp
+// BFS b(n, src, g); (1-indexed)
 struct BFS {
     vector<int> dist, par;
 
@@ -910,6 +955,7 @@ struct BFS {
 
 ##### bipartite
 ```cpp
+// Bipartite bp(n, g); (1-indexed)  ->  bp.ok, bp.color
 struct Bipartite {
     vector<int> color; // 0 or 1, -1: unvisited
     bool ok = true;
@@ -939,6 +985,7 @@ struct Bipartite {
 
 ##### bridges_articulation
 ```cpp
+// Bridges br(n, g); (1-indexed)  ->  br.bridges, br.cut
 struct Bridges {
     int timer = 0;
     vector<int> tin, low;
@@ -974,6 +1021,7 @@ struct Bridges {
 
 ##### cycle_detect_dfs
 ```cpp
+// Cycle cyc(n, g); (1-indexed, directed)  ->  cyc.has_cyc, cyc.cycle
 struct Cycle {
     vector<int> vis; // 0: unvisited, 1: on stack, 2: done
     vector<int> cycle;
@@ -1024,6 +1072,7 @@ dfs(dfs, 1, 0);
 
 ##### dijkstra
 ```cpp
+// Dijkstra dj(n, src, g); (1-indexed, g[u] = {{v, w}})
 struct Dijkstra {
     ll INF = 1e18;
     vector<ll> dist;
@@ -1061,6 +1110,7 @@ struct Dijkstra {
 
 ##### floyd_warshall
 ```cpp
+// Floyd fw(n, adj_mat); (1-indexed, INF = 1e18)
 struct Floyd {
     ll INF = 1e18;
     int n;
@@ -1093,6 +1143,7 @@ struct Edge {
     bool operator<(Edge o) const { return w < o.w; }
 };
 
+// Kruskal kr(n, edges); (1-indexed, edges: vector<Edge>)  ->  kr.cost, kr.mst
 struct Kruskal {
     ll cost = 0;
     vector<Edge> mst;
@@ -1112,6 +1163,7 @@ struct Kruskal {
 
 ##### lca
 ```cpp
+// LCA lca(n, root, g); (1-indexed)
 struct LCA {
     int n, LOGN;
     vector<int> depth;
@@ -1164,6 +1216,7 @@ struct LCA {
 
 ##### multisource_bfs
 ```cpp
+// MSBFS mb(n, m, src); (0-indexed grid, src: vector<pair<int,int>>)
 struct MSBFS {
     int n, m;
     vector<vector<int>> dist;
@@ -1196,6 +1249,7 @@ struct MSBFS {
 
 ##### scc
 ```cpp
+// SCC scc(n, g); (1-indexed)  ->  scc.comp, scc.sccs
 struct SCC {
     int n, timer = 0, scc_cnt = 0;
     vector<int> tin, low, comp, st;
@@ -1241,6 +1295,7 @@ struct SCC {
 
 ##### topo_sort
 ```cpp
+// Topo tp(n, g); (1-indexed)  ->  tp.dag, tp.order
 struct Topo {
     vector<int> order;
     bool dag = true;
@@ -1273,6 +1328,7 @@ struct Topo {
 
 ##### tree_depth_height
 ```cpp
+// Tree tr(n, root, g); (1-indexed)  ->  tr.dep, tr.h, tr.sz, tr.par
 struct Tree {
     vector<int> dep, h, sz, par;
 
@@ -1295,6 +1351,7 @@ struct Tree {
 
 ##### tree_diameter
 ```cpp
+// TreeDia td(n, g); (1-indexed)  ->  td.dia, td.u, td.v
 struct TreeDia {
     int dia = 0, u = 1, v = 1;
 
@@ -1352,7 +1409,7 @@ ll inv(ll a, ll m = 1e9 + 7) {
 
 ##### combinatorics
 ```cpp
-// requires binpow(base, exp, mod)
+// Comb C; or Comb C(n, mod); (requires binpow)
 struct Comb {
     int n, mod;
     vector<ll> fact, inv;
@@ -1378,6 +1435,7 @@ struct Comb {
 
 ##### matrix_exponentiation
 ```cpp
+// Mat M(n);  ->  M.pow(exp, mod)
 struct Mat {
     int n;
     vector<vector<ll>> a;
@@ -1429,6 +1487,7 @@ bool prime_check(ll n) {
 
 ##### sieve
 ```cpp
+// Sieve sv; or Sieve sv(n);  ->  sv.primes, sv.spf, sv.factors(x)
 struct Sieve {
     vector<int> spf, primes;
 
@@ -1461,6 +1520,7 @@ struct Sieve {
 
 ##### manacher
 ```cpp
+// Manacher man(s);
 struct Manacher {
     int n;
     string ms;
@@ -1518,6 +1578,7 @@ void precal_pow() {
     }
 }
 
+// Hashing h(s);  ->  h.get(l, r), h.is_pal(l, r) (1-indexed)
 struct Hashing {
     int n;
     string s;

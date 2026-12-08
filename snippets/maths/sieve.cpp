@@ -1,3 +1,4 @@
+// Sieve sv; or Sieve sv(n);  ->  sv.primes, sv.spf, sv.factors(x)
 struct Sieve {
     vector<int> spf, primes;
 

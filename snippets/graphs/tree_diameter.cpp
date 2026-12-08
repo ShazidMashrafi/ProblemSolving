@@ -1,3 +1,4 @@
+// TreeDia td(n, g); (1-indexed)  ->  td.dia, td.u, td.v
 struct TreeDia {
     int dia = 0, u = 1, v = 1;
 

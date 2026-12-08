@@ -1,3 +1,4 @@
+// Mo mo; or Mo mo(max_val);  ->  mo.solve(n, qs)
 struct Mo {
     int B;
     struct Query {

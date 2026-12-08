@@ -1,3 +1,4 @@
+// LIS lis(a);  ->  lis.len, lis.idx
 struct LIS {
     vector<int> idx;
     int len = 0;

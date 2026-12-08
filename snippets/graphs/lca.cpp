@@ -1,3 +1,4 @@
+// LCA lca(n, root, g); (1-indexed)
 struct LCA {
     int n, LOGN;
     vector<int> depth;

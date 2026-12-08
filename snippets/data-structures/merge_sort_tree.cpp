@@ -1,3 +1,4 @@
+// MSTree mst(a); (0-indexed)
 struct MSTree {
     int n;
     vector<vector<int>> tree;

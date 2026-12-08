@@ -1,3 +1,4 @@
+// vector<Point> p;  ->  poly_area2(p)
 struct Point {
     ll x, y;
 };

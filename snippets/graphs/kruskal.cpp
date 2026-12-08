@@ -5,6 +5,7 @@ struct Edge {
     bool operator<(Edge o) const { return w < o.w; }
 };
 
+// Kruskal kr(n, edges); (1-indexed, edges: vector<Edge>)  ->  kr.cost, kr.mst
 struct Kruskal {
     ll cost = 0;
     vector<Edge> mst;

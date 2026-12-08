@@ -1,3 +1,4 @@
+// SCC scc(n, g); (1-indexed)  ->  scc.comp, scc.sccs
 struct SCC {
     int n, timer = 0, scc_cnt = 0;
     vector<int> tin, low, comp, st;

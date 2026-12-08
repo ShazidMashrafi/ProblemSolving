@@ -1,3 +1,4 @@
+// BFS01 b(n, src, g); (1-indexed, g[u] = {{v, w}})
 struct BFS01 {
     int INF = 1e9 + 10;
     vector<int> dist, par;

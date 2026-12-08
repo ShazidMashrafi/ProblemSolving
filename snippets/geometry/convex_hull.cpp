@@ -8,6 +8,7 @@ ll cross(Point a, Point b, Point c) {
     return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 }
 
+// Hull ch(pts);  ->  ch.h  (pts: vector<Point>)
 struct Hull {
     vector<Point> h;
 

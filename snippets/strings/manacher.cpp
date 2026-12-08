@@ -1,3 +1,4 @@
+// Manacher man(s);
 struct Manacher {
     int n;
     string ms;

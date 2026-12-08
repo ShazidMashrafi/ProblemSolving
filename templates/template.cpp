@@ -6,6 +6,7 @@ using namespace std;
 #define dbg(...)
 #endif
 #define  ll  long long
+#define  int long long
 #define  endl  '\n'
 #define  ff  first
 #define  ss  second

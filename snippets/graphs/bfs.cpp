@@ -1,3 +1,4 @@
+// BFS b(n, src, g); (1-indexed)
 struct BFS {
     vector<int> dist, par;
 

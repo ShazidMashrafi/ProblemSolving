@@ -1,3 +1,4 @@
+// Tree tr(n, root, g); (1-indexed)  ->  tr.dep, tr.h, tr.sz, tr.par
 struct Tree {
     vector<int> dep, h, sz, par;
 

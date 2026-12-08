@@ -1,4 +1,4 @@
-// requires binpow(base, exp, mod)
+// Comb C; or Comb C(n, mod); (requires binpow)
 struct Comb {
     int n, mod;
     vector<ll> fact, inv;

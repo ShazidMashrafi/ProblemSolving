@@ -1,3 +1,4 @@
+// DSU dsu(n); (1-indexed)
 struct DSU {
     vector<int> par, siz;
     int comps;

@@ -1,3 +1,4 @@
+// Floyd fw(n, adj_mat); (1-indexed, INF = 1e18)
 struct Floyd {
     ll INF = 1e18;
     int n;

@@ -1,3 +1,4 @@
+// MSBFS mb(n, m, src); (0-indexed grid, src: vector<pair<int,int>>)
 struct MSBFS {
     int n, m;
     vector<vector<int>> dist;

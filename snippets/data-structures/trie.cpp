@@ -1,3 +1,4 @@
+// Trie tr;  ->  tr.insert(s), tr.count(s)
 struct Trie {
     struct Node {
         int next[26] = {};

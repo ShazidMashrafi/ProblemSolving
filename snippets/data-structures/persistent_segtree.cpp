@@ -1,3 +1,4 @@
+// PST pst(n); (0-indexed)  ->  pst.update(pos, val), pst.query(ver, l, r)
 struct PST {
     struct Node {
         int l = 0, r = 0;

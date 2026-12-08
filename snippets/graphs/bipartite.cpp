@@ -1,3 +1,4 @@
+// Bipartite bp(n, g); (1-indexed)  ->  bp.ok, bp.color
 struct Bipartite {
     vector<int> color; // 0 or 1, -1: unvisited
     bool ok = true;

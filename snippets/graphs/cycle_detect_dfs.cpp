@@ -1,3 +1,4 @@
+// Cycle cyc(n, g); (1-indexed, directed)  ->  cyc.has_cyc, cyc.cycle
 struct Cycle {
     vector<int> vis; // 0: unvisited, 1: on stack, 2: done
     vector<int> cycle;

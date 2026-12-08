@@ -17,6 +17,7 @@ void precal_pow() {
     }
 }
 
+// Hashing h(s);  ->  h.get(l, r), h.is_pal(l, r) (1-indexed)
 struct Hashing {
     int n;
     string s;

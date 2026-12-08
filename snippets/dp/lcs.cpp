@@ -1,3 +1,4 @@
+// LCS lcs(s, t);  ->  lcs.len, lcs.ans
 struct LCS {
     string ans;
     int len = 0;

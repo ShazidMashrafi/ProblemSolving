@@ -3,6 +3,7 @@ struct Edge {
     ll w;
 };
 
+// Bellman bf(n, src, edges); (1-indexed, edges: vector<Edge>)
 struct Bellman {
     ll INF = 1e18;
     vector<ll> dist;
