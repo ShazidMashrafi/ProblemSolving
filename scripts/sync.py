@@ -16,6 +16,7 @@ from pathlib import Path
 # Paths
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SNIPPETS_DIR = REPO_ROOT / "snippets"
+GUIDES_DIR = REPO_ROOT / "guides"
 OUTPUT_FILE = REPO_ROOT / "cppSnippets.code-snippets"
 OUTPUT_CODEBOOK = REPO_ROOT / "vjudge_codebook.md"
 
@@ -59,7 +60,92 @@ def snippet_from_file(file_path: Path):
     }
 
 
-def build_vjudge_codebook(snippets_dict: dict) -> str:
+def tex_to_markdown(text: str) -> list[str]:
+    """Converts simple LaTeX guide files into clean Markdown while preserving $...$ math."""
+    out = []
+    depth = 0
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line == r"\noindent" or line.startswith(r"\setlength"):
+            if not line and out and out[-1] != "":
+                out.append("")
+            continue
+        if line in (r"\begin{itemize}", r"\begin{enumerate}"):
+            depth += 1
+            continue
+        if line in (r"\end{itemize}", r"\end{enumerate}"):
+            depth = max(0, depth - 1)
+            continue
+
+        # Convert subsection headers
+        m = re.match(r"\\subsection\*\{(.+)\}", line)
+        if m:
+            title = m.group(1).replace(r"\&", "&")
+            out.append(f"###### {title}")
+            continue
+
+        # Handle \item (depth 1 -> "- ", depth 2 -> "  - ")
+        prefix = ""
+        if line.startswith(r"\item"):
+            indent = "  " * max(0, depth - 1)
+            prefix = f"{indent}- "
+            line = line[5:].lstrip()
+        elif depth > 0:
+            prefix = "  " * depth
+
+        # Split by $...$ so we don't alter math expressions
+        parts = re.split(r"(\$[^$]+\$)", line)
+        converted = []
+        for idx, part in enumerate(parts):
+            if idx % 2 == 1:
+                if part in ("$<$", "$>$"):
+                    converted.append(part[1])
+                else:
+                    converted.append(part)
+                continue
+            p = part
+            # Handle \textbf{\texttt{...}} and inline macros
+            p = re.sub(r"\\textbf\{\\texttt\{([^}]*)\}\}", r"**`\1`**", p)
+            p = re.sub(r"\\textbf\{([^}]*)\}", r"**\1**", p)
+            p = re.sub(r"\\textit\{([^}]*)\}", r"*\1*", p)
+            p = re.sub(r"\\texttt\{([^}]*)\}", r"`\1`", p)
+            p = p.replace(r"\_", "_").replace(r"\&", "&")
+            p = p.replace(r"\{", "{").replace(r"\}", "}")
+            p = p.replace("---", "—").replace("--", "–")
+            if p.endswith(r"\\"):
+                p = p[:-2].rstrip() + "  "
+            converted.append(p)
+
+        out.append(prefix + "".join(converted))
+
+    while out and out[-1] == "":
+        out.pop()
+    return out
+
+
+def collect_guides() -> list[tuple[str, list[str]]]:
+    """Reads guides/ and returns (name, markdown_lines) pairs for VJudge codebook."""
+    if not GUIDES_DIR.exists():
+        return []
+    guides = []
+    for fpath in sorted(GUIDES_DIR.iterdir()):
+        if not fpath.is_file():
+            continue
+        with open(fpath, "r", encoding="utf-8", errors="replace") as f:
+            raw = f.read()
+        if fpath.suffix == ".tex":
+            body = tex_to_markdown(raw)
+        elif fpath.suffix == ".json":
+            body = ["```json", *[l.rstrip("\r\n") for l in raw.splitlines()], "```"]
+        elif fpath.name == "precompile_stdcpp.txt":
+            body = ["```text", *[l.rstrip("\r\n") for l in raw.splitlines()], "```"]
+        else:
+            body = ["```cpp", *[l.rstrip("\r\n") for l in raw.splitlines()], "```"]
+        guides.append((fpath.stem, body))
+    return guides
+
+
+def build_vjudge_codebook(snippets_dict: dict, guides: list[tuple[str, list[str]]] | None = None) -> str:
     """Assembles Table of Contents and formatted codeblocks into a single Markdown file."""
     categories = {}
     for key, snip in snippets_dict.items():
@@ -95,6 +181,12 @@ def build_vjudge_codebook(snippets_dict: dict) -> str:
             lines.append(f"  - [{key}](#{anchor})")
         lines.append("")
 
+    if guides:
+        lines.append("- **guides**")
+        for name, _ in guides:
+            lines.append(f"  - [{name}](#{generate_anchor(name)})")
+        lines.append("")
+
     # Generate content sections
     for cat in sorted_cats:
         lines.append("---")
@@ -108,6 +200,15 @@ def build_vjudge_codebook(snippets_dict: dict) -> str:
             lines.append("```")
             lines.append("")
 
+    if guides:
+        lines.append("---")
+        lines.append("#### guides")
+        lines.append("")
+        for name, body in guides:
+            lines.append(f"##### {name}")
+            lines.extend(body)
+            lines.append("")
+
     return "\n".join(lines).strip() + "\n"
 
 
@@ -119,7 +220,7 @@ def save_snippets(snippets_dict):
         json.dump(sorted_dict, f, indent=4, ensure_ascii=False)
     print(f"Updated snippets file: {OUTPUT_FILE.relative_to(REPO_ROOT)}")
 
-    codebook_md = build_vjudge_codebook(sorted_dict)
+    codebook_md = build_vjudge_codebook(sorted_dict, collect_guides())
     with open(OUTPUT_CODEBOOK, "w", encoding="utf-8") as f:
         f.write(codebook_md)
     print(f"Updated VJudge codebook: {OUTPUT_CODEBOOK.relative_to(REPO_ROOT)}")
@@ -155,7 +256,7 @@ def incremental_update():
         return full_build()
 
     extra_rel_paths = [str(p.relative_to(REPO_ROOT)) for p in EXTRA_SNIPPET_FILES]
-    diff_targets = ["snippets/"] + extra_rel_paths
+    diff_targets = ["snippets/", "guides/"] + extra_rel_paths
 
     # Get git diff --cached (staged) files, or fall back to unstaged if empty
     res = subprocess.run(
@@ -206,6 +307,10 @@ def incremental_update():
             continue
 
         file_rel = Path(parts[1])
+        if file_rel.parts and file_rel.parts[0] == "guides":
+            changed = True
+            print(f"Updated guide: {file_rel.stem}")
+            continue
         if file_rel.suffix not in [".cpp", ".h"]:
             continue
 

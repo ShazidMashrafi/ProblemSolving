@@ -7,7 +7,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 # Import functions from sync
-from sync import generate_anchor, build_vjudge_codebook, snippet_from_file
+from sync import generate_anchor, build_vjudge_codebook, snippet_from_file, tex_to_markdown
 
 
 class TestSyncSnippets(unittest.TestCase):
@@ -59,6 +59,25 @@ class TestSyncSnippets(unittest.TestCase):
             self.assertEqual(snip["prefix"], "cpt")
             self.assertIn("body", snip)
             self.assertTrue(len(snip["body"]) > 0)
+
+
+    def test_tex_to_markdown(self):
+        tex = (
+            "\\subsection*{Combinatorics \\& Sequences}\n"
+            "\\begin{itemize}\n"
+            "    \\item \\textbf{Overflow}: Watch $N \\cdot (N - 1)$ and \\texttt{1LL << k}.\n"
+            "\\end{itemize}\n"
+        )
+        md_lines = tex_to_markdown(tex)
+        self.assertEqual(md_lines[0], "###### Combinatorics & Sequences")
+        self.assertEqual(md_lines[1], "- **Overflow**: Watch $N \\cdot (N - 1)$ and `1LL << k`.")
+
+    def test_build_vjudge_codebook_with_guides(self):
+        md = build_vjudge_codebook({}, guides=[("bits", ["```cpp", "// bits", "```"])])
+        self.assertIn("- **guides**", md)
+        self.assertIn("[bits](#bits)", md)
+        self.assertIn("#### guides", md)
+        self.assertIn("##### bits", md)
 
 
 if __name__ == "__main__":
