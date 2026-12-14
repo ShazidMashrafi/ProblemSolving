@@ -43,6 +43,7 @@
   - [bridges_articulation](#bridges_articulation)
   - [cycle_detect_dfs](#cycle_detect_dfs)
   - [dfs](#dfs)
+  - [dfs_iter](#dfs_iter)
   - [dijkstra](#dijkstra)
   - [floyd_warshall](#floyd_warshall)
   - [kruskal](#kruskal)
@@ -1078,6 +1079,24 @@ auto dfs = [&](auto& self, int u, int p) -> void {
     }
 };
 dfs(dfs, 1, 0);
+```
+
+##### dfs_iter
+```cpp
+// (1-indexed)
+vector<bool> vis(n + 1, false);
+vector<int> st = {1}; // for backtrack: vector<pair<int, int>> st = {{1, 0}};
+while (!st.empty()) {
+    int u = st.back(); // auto [u, state] = st.back();
+    st.pop_back();
+    // if (state == 1) { /* on exit */ continue; }
+    if (vis[u]) continue;
+    vis[u] = true;
+    // st.push_back({u, 1}); // push exit before children
+    for (int v : g[u]) {
+        if (!vis[v]) st.push_back(v); // st.push_back({v, 0});
+    }
+}
 ```
 
 ##### dijkstra
