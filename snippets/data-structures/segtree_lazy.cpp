@@ -8,7 +8,7 @@ struct LazySeg {
         }
     };
 
-    Node merge(const Node& a, const Node& b) {
+    Node merge(Node a, Node b) {
         Node res;
         res.val = a.val + b.val; // min(a,b), max(a,b)
         return res;

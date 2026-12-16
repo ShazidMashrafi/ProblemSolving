@@ -8,7 +8,7 @@ struct SegTree {
         }
     };
 
-    Node merge(const Node& a, const Node& b) {
+    Node merge(Node a, Node b) {
         Node res;
         res.val = a.val + b.val; // min(a,b), max(a,b), gcd(a,b)
         return res;
@@ -27,13 +27,13 @@ struct SegTree {
         for (int i = n - 1; i > 0; --i) tree[i] = merge(tree[i << 1], tree[i << 1 | 1]);
     }
 
-    void update(int p, const Node& val) {
+    void update(int p, Node val) {
         for (tree[p += n] = val; p > 1; p >>= 1) {
             tree[p >> 1] = merge(tree[p & ~1], tree[p | 1]);
         }
     }
 
-    void add(int p, const Node& val) {
+    void add(int p, Node val) {
         update(p, merge(tree[p + n], val));
     }
 

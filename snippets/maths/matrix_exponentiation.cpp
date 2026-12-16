@@ -11,7 +11,7 @@ struct Mat {
         return res;
     }
 
-    Mat mul(auto& o, ll m = 1e9 + 7) const {
+    Mat mul(auto& o, ll m = 1e9 + 7) {
         Mat res(n);
         for (int i = 0; i < n; ++i) {
             for (int j = 0; j < n; ++j) {
