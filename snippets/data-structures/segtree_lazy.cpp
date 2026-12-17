@@ -74,4 +74,4 @@ struct LazySeg {
     }
     // inclusive [ql, qr]
     Node query(int ql, int qr) { return query(ql, qr, 1, 0, n - 1); }
-};
+}; 
