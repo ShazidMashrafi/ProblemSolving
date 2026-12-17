@@ -6,7 +6,8 @@ int point_in_poly(auto& p, Point q) {
     for (int i = 0; i < n; ++i) {
         Point a = p[i], b = p[(i + 1) % n];
         if (on_seg(a, b, q)) return 0;
-        if ((a.y > q.y) != (b.y > q.y) && (cross(a, b, q) > 0) == (b.y > a.y)) {
+        if ((a.y > q.y) != (b.y > q.y)
+            && (cross(a, b, q) > 0) == (b.y > a.y)) {
             in ^= 1;
         }
     }

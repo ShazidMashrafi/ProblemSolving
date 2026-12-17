@@ -46,3 +46,12 @@ unique(a.begin(), a.end());           // O(N) - requires sorted array
 // Remove duplicates idiom:
 a.erase(unique(a.begin(), a.end()), a.end());   // O(N)
 accumulate(a.begin(), a.end(), 0LL);  // O(N) - use 0LL to prevent 32-bit overflow
+
+// --- COORDINATE COMPRESSION & 2D PREFIX SUM ---
+vector<ll> xs = a;
+sort(xs.begin(), xs.end());
+xs.erase(unique(xs.begin(), xs.end()), xs.end());
+auto id = [&](ll x) { return lower_bound(xs.begin(), xs.end(), x) - xs.begin(); };
+// 2D Prefix Sum (1-indexed):
+// P[x][y] = a[x][y] + P[x-1][y] + P[x][y-1] - P[x-1][y-1];
+// rect(x1,y1..x2,y2) = P[x2][y2] - P[x1-1][y2] - P[x2][y1-1] + P[x1-1][y1-1];

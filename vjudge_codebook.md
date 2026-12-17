@@ -19,6 +19,7 @@
 - **data-structures**
   - [bit_trie](#bit_trie)
   - [dsu](#dsu)
+  - [fenwick](#fenwick)
   - [merge_sort_tree](#merge_sort_tree)
   - [ordered_set](#ordered_set)
   - [persistent_segtree](#persistent_segtree)
@@ -28,8 +29,10 @@
   - [trie](#trie)
 
 - **dp**
+  - [digit_dp](#digit_dp)
   - [lcs](#lcs)
   - [lis](#lis)
+  - [sos_dp](#sos_dp)
 
 - **geometry**
   - [closest_pair](#closest_pair)
@@ -60,11 +63,14 @@
 - **maths**
   - [binpow](#binpow)
   - [combinatorics](#combinatorics)
+  - [egcd_crt](#egcd_crt)
   - [matrix_exponentiation](#matrix_exponentiation)
   - [prime_check](#prime_check)
   - [sieve](#sieve)
+  - [xor_basis](#xor_basis)
 
 - **strings**
+  - [kmp](#kmp)
   - [manacher](#manacher)
   - [string_hash](#string_hash)
   - [z_function](#z_function)
@@ -422,6 +428,31 @@ struct DSU {
 };
 ```
 
+##### fenwick
+```cpp
+// BIT bit(n); (0-indexed)  ->  bit.add(i, v), bit.query(l, r)
+struct BIT {
+    int n;
+    vector<ll> bit;
+
+    BIT(int n = 0) : n(n), bit(n + 1, 0) {}
+
+    void add(int i, ll v) {
+        for (++i; i <= n; i += i & -i) bit[i] += v;
+    }
+
+    // sum of [0, r)
+    ll pref(int r) {
+        ll s = 0;
+        for (; r > 0; r -= r & -r) s += bit[r];
+        return s;
+    }
+
+    // sum of [l, r)
+    ll query(int l, int r) { return pref(r) - pref(l); }
+};
+```
+
 ##### merge_sort_tree
 ```cpp
 // MSTree mst(a); (0-indexed)
@@ -747,6 +778,28 @@ struct Trie {
 ---
 #### dp
 
+##### digit_dp
+```cpp
+// digit_dp(s, d): count in [0, s] with digit sum % d == 0
+ll digit_dp(string s, int d) {
+    int n = s.size();
+    vector<vector<ll>> memo(n, vector<ll>(d, -1));
+    auto dfs = [&](auto& self, int pos, int rem, bool tight) {
+        if (pos == n) return (ll)(rem == 0);
+        if (!tight && memo[pos][rem] != -1) return memo[pos][rem];
+        int lim = tight ? s[pos] - '0' : 9;
+        ll ans = 0;
+        for (int x = 0; x <= lim; ++x) {
+            ans += self(self, pos + 1, (rem + x) % d,
+                        tight && x == lim);
+        }
+        if (!tight) memo[pos][rem] = ans;
+        return ans;
+    };
+    return dfs(dfs, 0, 0, true);
+}
+```
+
 ##### lcs
 ```cpp
 // LCS lcs(s, t);  ->  lcs.len, lcs.ans
@@ -811,12 +864,25 @@ struct LIS {
 };
 ```
 
+##### sos_dp
+```cpp
+// SOS DP: F[mask] = sum of f[sub] for sub <= mask, O(n*2^n)
+void sos_dp(int n, auto& f) {
+    for (int b = 0; b < n; ++b) {
+        for (int mask = 0; mask < (1 << n); ++mask) {
+            if (mask & (1 << b)) f[mask] += f[mask ^ (1 << b)];
+            // superset: if (!(mask & (1<<b))) f[mask]+=f[mask|(1<<b)];
+        }
+    }
+}
+```
+
 ---
 #### geometry
 
 ##### closest_pair
 ```cpp
-// closest_pair(p) -> min squared distance, O(n log n) (p: vector<Point>)
+// closest_pair(p) -> min squared dist, O(n log n) (vector<Point>)
 ll closest_pair(auto p) {
     sort(p.begin(), p.end(), [](auto a, auto b) {
         return a.x == b.x ? a.y < b.y : a.x < b.x;
@@ -879,7 +945,7 @@ struct Hull {
 
 ##### geo_base
 ```cpp
-// cross(a, b, c): >0 LEFT, <0 RIGHT, 0 collinear; seg_hit(a, b, c, d): bool
+// cross(a,b,c): >0 LEFT, <0 RIGHT, 0 collinear; seg_hit(a,b,c,d)
 struct Point {
     ll x, y;
 };
@@ -891,14 +957,16 @@ ll cross(Point a, Point b, Point c) {
 int sgn(ll v) { return (v > 0) - (v < 0); }
 
 bool on_seg(Point a, Point b, Point p) {
-    return !cross(a, b, p) && min(a.x, b.x) <= p.x && p.x <= max(a.x, b.x)
-                           && min(a.y, b.y) <= p.y && p.y <= max(a.y, b.y);
+    return !cross(a, b, p)
+        && min(a.x, b.x) <= p.x && p.x <= max(a.x, b.x)
+        && min(a.y, b.y) <= p.y && p.y <= max(a.y, b.y);
 }
 
 bool seg_hit(Point a, Point b, Point c, Point d) {
     if (sgn(cross(a, b, c)) * sgn(cross(a, b, d)) < 0 &&
         sgn(cross(c, d, a)) * sgn(cross(c, d, b)) < 0) return true;
-    return on_seg(a, b, c) || on_seg(a, b, d) || on_seg(c, d, a) || on_seg(c, d, b);
+    return on_seg(a, b, c) || on_seg(a, b, d)
+        || on_seg(c, d, a) || on_seg(c, d, b);
 }
 ```
 
@@ -912,7 +980,8 @@ int point_in_poly(auto& p, Point q) {
     for (int i = 0; i < n; ++i) {
         Point a = p[i], b = p[(i + 1) % n];
         if (on_seg(a, b, q)) return 0;
-        if ((a.y > q.y) != (b.y > q.y) && (cross(a, b, q) > 0) == (b.y > a.y)) {
+        if ((a.y > q.y) != (b.y > q.y)
+            && (cross(a, b, q) > 0) == (b.y > a.y)) {
             in ^= 1;
         }
     }
@@ -1497,6 +1566,7 @@ struct TreeDia {
 
 ##### binpow
 ```cpp
+// for mod > 2e9: (__int128)res * a % mod
 ll binpow(ll a, ll b, ll mod = 1e9 + 7) {
     ll res = 1;
     a %= mod;
@@ -1537,6 +1607,48 @@ struct Comb {
         return fact[n] * inv[n - r] % mod;
     }
 };
+```
+
+##### egcd_crt
+```cpp
+// egcd, inv_mod (any mod), dioph (ax+by=c), crt_merge
+ll egcd(ll a, ll b, ll &x, ll &y) {
+    if (b == 0) { x = 1; y = 0; return a; }
+    ll x1, y1, g = egcd(b, a % b, x1, y1);
+    x = y1;
+    y = x1 - (a / b) * y1;
+    return g;
+}
+
+ll norm_mod(ll a, ll m) { a %= m; return a < 0 ? a + m : a; }
+
+ll inv_mod(ll a, ll m) { // m > 1, -1 if gcd != 1
+    ll x, y, g = egcd(norm_mod(a, m), m, x, y);
+    return g == 1 ? norm_mod(x, m) : -1;
+}
+
+bool dioph(ll a, ll b, ll c, ll &x, ll &y) {
+    ll g = egcd(abs(a), abs(b), x, y);
+    if (c % g) return false;
+    x *= c / g; y *= c / g;
+    if (a < 0) x = -x;
+    if (b < 0) y = -y;
+    return true;
+}
+
+// merge x = r (mod m) with x = a (mod n); lcm must fit ll
+bool crt_merge(ll &r, ll &m, ll a, ll n) {
+    ll x, y, g = egcd(m, n, x, y);
+    __int128 d = (__int128)a - r;
+    if (d % g) return false;
+    ll n2 = n / g, t = 0;
+    if (n2 > 1) t = norm_mod((ll)(d / g * x % n2), n2);
+    __int128 mod = (__int128)m * n2;
+    __int128 nr = ((__int128)r + (__int128)m * t) % mod;
+    if (nr < 0) nr += mod;
+    r = (ll)nr; m = (ll)mod;
+    return true;
+}
 ```
 
 ##### matrix_exponentiation
@@ -1621,8 +1733,56 @@ struct Sieve {
 };
 ```
 
+##### xor_basis
+```cpp
+// XorBasis xb; -> xb.add(x), xb.max_xor(), xb.can_make(x)
+struct XorBasis {
+    static const int B = 60; // 63 for full uint64_t
+    unsigned long long p[B + 1] = {};
+
+    bool add(unsigned long long x) {
+        for (int i = B; i >= 0; --i) {
+            if (!(x >> i & 1ULL)) continue;
+            if (!p[i]) { p[i] = x; return true; }
+            x ^= p[i];
+        }
+        return false; // linearly dependent
+    }
+
+    unsigned long long max_xor(unsigned long long x = 0) {
+        for (int i = B; i >= 0; --i) x = max(x, x ^ p[i]);
+        return x;
+    }
+
+    bool can_make(unsigned long long x) {
+        for (int i = B; i >= 0; --i) {
+            if (!(x >> i & 1ULL)) continue;
+            if (!p[i]) return false;
+            x ^= p[i];
+        }
+        return true;
+    }
+};
+```
+
 ---
 #### strings
+
+##### kmp
+```cpp
+// pi[i] = longest proper prefix == suffix of s[0..i], O(n)
+vector<int> kmp(auto& s) {
+    int n = s.size();
+    vector<int> pi(n, 0);
+    for (int i = 1; i < n; ++i) {
+        int j = pi[i - 1];
+        while (j && s[i] != s[j]) j = pi[j - 1];
+        if (s[i] == s[j]) ++j;
+        pi[i] = j;
+    }
+    return pi;
+}
+```
 
 ##### manacher
 ```cpp
@@ -1791,6 +1951,15 @@ unique(a.begin(), a.end());           // O(N) - requires sorted array
 // Remove duplicates idiom:
 a.erase(unique(a.begin(), a.end()), a.end());   // O(N)
 accumulate(a.begin(), a.end(), 0LL);  // O(N) - use 0LL to prevent 32-bit overflow
+
+// --- COORDINATE COMPRESSION & 2D PREFIX SUM ---
+vector<ll> xs = a;
+sort(xs.begin(), xs.end());
+xs.erase(unique(xs.begin(), xs.end()), xs.end());
+auto id = [&](ll x) { return lower_bound(xs.begin(), xs.end(), x) - xs.begin(); };
+// 2D Prefix Sum (1-indexed):
+// P[x][y] = a[x][y] + P[x-1][y] + P[x][y-1] - P[x-1][y-1];
+// rect(x1,y1..x2,y2) = P[x2][y2] - P[x1-1][y2] - P[x2][y1-1] + P[x1-1][y1-1];
 ```
 
 ##### bits
@@ -1856,6 +2025,11 @@ b.to_string()                // Convert to "0101..." string
   - $(a / b) \pmod m = (a \cdot b^{m - 2}) \bmod m \quad (\text{for prime } m)$
   - If $a \bmod k = b \bmod k$, then $(a - b) \bmod k = 0$.
 - **Heavy-Light String Trick**: If string length $> \sqrt{\text{max\_length}}$, use polynomial hashing; else use Trie.
+- **DP Patterns & Pitfalls**:
+  - **0/1 Knapsack (1D)**: Loop capacity `w` descending (`W` down to `wt[i]`); ascending becomes unbounded knapsack.
+  - **Subset Sum Bitset**: `bitset<S+1> dp; dp[0] = 1; for (int x : a) dp |= (dp << x);`
+  - **DP Optimizations**: D&C ($opt[k][i]$ monotone $\to O(n \log n)$); Knuth ($opt[l][r-1] \le opt[l][r] \le opt[l+1][r] \to O(n^2)$); CHT/Li Chao (lines $mx+b$).
+  - **DP Checklist**: sufficient state, base cases, loop order, `INF` never overflowed/added to, $n=0/1$.
 
 ##### lambda_functions
 **Syntax:** `[capture](parameters) -> return_type { body \`;}
@@ -1900,6 +2074,8 @@ b.to_string()                // Convert to "0101..." string
 - **Coprime Sum**: $\sum_{1 \le k \le n, \gcd(k, n)=1} k = \frac{n \cdot \phi(n)}{2} \quad (\text{for } n > 1)$.
 - **Lucas' Theorem**: For prime $p$, write $n, k$ in base $p$: $n = \sum n_i p^i$, $k = \sum k_i p^i$:
   $\binom{n}{k} \equiv \prod \binom{n_i}{k_i} \pmod p$.
+- \textbf{Legendre ($v_p(n!)$)}: Exponent of prime $p$ in $n!$ is $\sum_{k \ge 1} \lfloor n / p^k \rfloor$ (`while (n) { n /= p; e += n; \`}).
+- **Inclusion-Exclusion**: Count in $1..N$ divisible by at least one $d_i$: $\sum_{\emptyset \ne S} (-1)^{|S|+1} \lfloor N / \text{lcm}(S) \rfloor$. Divide before multiplying for $\text{lcm}(a, b) = (a / \gcd(a, b)) \cdot b$.
 
 ###### Geometry & Lattice
 - **Pick's Theorem**: For simple polygon with integer vertices:
@@ -1911,6 +2087,13 @@ b.to_string()                // Convert to "0101..." string
 - **Cross Product Sign**: $(b - a) \times (c - a) > 0 \implies c$ is LEFT of $a \to b$, $< 0 \implies$ RIGHT, $= 0 \implies$ collinear.
 - \textbf{Max Manhattan Distance (45$^\circ$ Rotation)}: $|dx| + |dy| = \max(|(x_1+y_1)-(x_2+y_2)|, |(x_1-y_1)-(x_2-y_2)|)$; track $\min/\max$ of $x+y$ and $x-y$.
 - **Sum of Manhattan Distances**: $x, y$ independent; after sorting, $v_i$ contributes $i \cdot v_i - \sum_{j<i} v_j$.
+
+###### Probability, Expected Value & Misc
+- **Linearity & Indicators**: $E[X+Y] = E[X]+E[Y]$ always (even if dependent). If $X = \sum I_i$, $E[X] = \sum P(\text{event}_i)$. $\text{Var}(X) = E[X^2] - E[X]^2$.
+- **Tail Sum**: For $X \in \mathbb{Z}_{\ge 0}$, $E[X] = \sum_{k \ge 1} P(X \ge k)$. Max of $n$ fair $m$-sided dice: $\sum_{x=1}^m \left(1 - \left(\frac{x-1}{m}\right)^n\right)$.
+- **Distributions**: First success (Geometric): $E = 1/p$; $r$ successes (Neg. Binomial): $E = r/p$; Uniform on $\{a..b\}$: $E = (a+b)/2$.
+- **Josephus (1-indexed)**: $J(1,k)=0,\ J(n,k)=(J(n-1,k)+k) \bmod n$ ($+1$ for 1-indexed). For $k=2$: $2(n - 2^{\lfloor \log_2 n \rfloor}) + 1$.
+- **XOR Basis Facts**: For $n$ vectors with basis rank $r$: $2^r$ distinct subset XORs; each representable value occurs in $2^{n-r}$ subsets ($2^{n-r}-1$ nonempty zero-XOR).
 
 ##### multi_testcase_guide
 ```cpp

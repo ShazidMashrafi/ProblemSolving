@@ -30,6 +30,8 @@
     \item \textbf{Coprime Sum}: $\sum_{1 \le k \le n, \gcd(k, n)=1} k = \frac{n \cdot \phi(n)}{2} \quad (\text{for } n > 1)$.
     \item \textbf{Lucas' Theorem}: For prime $p$, write $n, k$ in base $p$: $n = \sum n_i p^i$, $k = \sum k_i p^i$:
     $\binom{n}{k} \equiv \prod \binom{n_i}{k_i} \pmod p$.
+    \item \textbf{Legendre ($v_p(n!)$)}: Exponent of prime $p$ in $n!$ is $\sum_{k \ge 1} \lfloor n / p^k \rfloor$ (\texttt{while (n) \{ n /= p; e += n; \}}).
+    \item \textbf{Inclusion-Exclusion}: Count in $1..N$ divisible by at least one $d_i$: $\sum_{\emptyset \ne S} (-1)^{|S|+1} \lfloor N / \text{lcm}(S) \rfloor$. Divide before multiplying for $\text{lcm}(a, b) = (a / \gcd(a, b)) \cdot b$.
 \end{itemize}
 
 \subsection*{Geometry \& Lattice}
@@ -44,4 +46,14 @@
     \item \textbf{Cross Product Sign}: $(b - a) \times (c - a) > 0 \implies c$ is LEFT of $a \to b$, $< 0 \implies$ RIGHT, $= 0 \implies$ collinear.
     \item \textbf{Max Manhattan Distance (45$^\circ$ Rotation)}: $|dx| + |dy| = \max(|(x_1+y_1)-(x_2+y_2)|, |(x_1-y_1)-(x_2-y_2)|)$; track $\min/\max$ of $x+y$ and $x-y$.
     \item \textbf{Sum of Manhattan Distances}: $x, y$ independent; after sorting, $v_i$ contributes $i \cdot v_i - \sum_{j<i} v_j$.
+\end{itemize}
+
+\subsection*{Probability, Expected Value \& Misc}
+\begin{itemize}
+    \setlength\itemsep{0.3em}
+    \item \textbf{Linearity \& Indicators}: $E[X+Y] = E[X]+E[Y]$ always (even if dependent). If $X = \sum I_i$, $E[X] = \sum P(\text{event}_i)$. $\text{Var}(X) = E[X^2] - E[X]^2$.
+    \item \textbf{Tail Sum}: For $X \in \mathbb{Z}_{\ge 0}$, $E[X] = \sum_{k \ge 1} P(X \ge k)$. Max of $n$ fair $m$-sided dice: $\sum_{x=1}^m \left(1 - \left(\frac{x-1}{m}\right)^n\right)$.
+    \item \textbf{Distributions}: First success (Geometric): $E = 1/p$; $r$ successes (Neg. Binomial): $E = r/p$; Uniform on $\{a..b\}$: $E = (a+b)/2$.
+    \item \textbf{Josephus (1-indexed)}: $J(1,k)=0,\ J(n,k)=(J(n-1,k)+k) \bmod n$ ($+1$ for 1-indexed). For $k=2$: $2(n - 2^{\lfloor \log_2 n \rfloor}) + 1$.
+    \item \textbf{XOR Basis Facts}: For $n$ vectors with basis rank $r$: $2^r$ distinct subset XORs; each representable value occurs in $2^{n-r}$ subsets ($2^{n-r}-1$ nonempty zero-XOR).
 \end{itemize}

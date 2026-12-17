@@ -22,4 +22,11 @@
         \item If $a \bmod k = b \bmod k$, then $(a - b) \bmod k = 0$.
     \end{itemize}
     \item \textbf{Heavy-Light String Trick}: If string length $> \sqrt{\text{max\_length}}$, use polynomial hashing; else use Trie.
+    \item \textbf{DP Patterns \& Pitfalls}:
+    \begin{itemize}
+        \item \textbf{0/1 Knapsack (1D)}: Loop capacity \texttt{w} descending (\texttt{W} down to \texttt{wt[i]}); ascending becomes unbounded knapsack.
+        \item \textbf{Subset Sum Bitset}: \texttt{bitset<S+1> dp; dp[0] = 1; for (int x : a) dp |= (dp << x);}
+        \item \textbf{DP Optimizations}: D\&C ($opt[k][i]$ monotone $\to O(n \log n)$); Knuth ($opt[l][r-1] \le opt[l][r] \le opt[l+1][r] \to O(n^2)$); CHT/Li Chao (lines $mx+b$).
+        \item \textbf{DP Checklist}: sufficient state, base cases, loop order, \texttt{INF} never overflowed/added to, $n=0/1$.
+    \end{itemize}
 \end{itemize}

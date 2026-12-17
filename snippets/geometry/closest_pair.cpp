@@ -1,4 +1,4 @@
-// closest_pair(p) -> min squared distance, O(n log n) (p: vector<Point>)
+// closest_pair(p) -> min squared dist, O(n log n) (vector<Point>)
 ll closest_pair(auto p) {
     sort(p.begin(), p.end(), [](auto a, auto b) {
         return a.x == b.x ? a.y < b.y : a.x < b.x;
