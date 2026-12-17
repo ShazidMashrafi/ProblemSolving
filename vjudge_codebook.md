@@ -32,7 +32,10 @@
   - [lis](#lis)
 
 - **geometry**
+  - [closest_pair](#closest_pair)
   - [convex_hull](#convex_hull)
+  - [geo_base](#geo_base)
+  - [point_in_poly](#point_in_poly)
   - [polygon_area](#polygon_area)
 
 - **graphs**
@@ -811,6 +814,32 @@ struct LIS {
 ---
 #### geometry
 
+##### closest_pair
+```cpp
+// closest_pair(p) -> min squared distance, O(n log n) (p: vector<Point>)
+ll closest_pair(auto p) {
+    sort(p.begin(), p.end(), [](auto a, auto b) {
+        return a.x == b.x ? a.y < b.y : a.x < b.x;
+    });
+    set<pair<ll, ll>> s;
+    ll best = LLONG_MAX;
+    for (int i = 0, j = 0; i < (int)p.size(); ++i) {
+        ll d = ceill(sqrtl(best));
+        while (j < i && p[i].x - p[j].x > d) {
+            s.erase({p[j].y, p[j].x});
+            j++;
+        }
+        for (auto it = s.lower_bound({p[i].y - d, LLONG_MIN});
+             it != s.end() && it->first <= p[i].y + d; ++it) {
+            ll dy = it->first - p[i].y, dx = it->second - p[i].x;
+            best = min(best, dx * dx + dy * dy);
+        }
+        s.insert({p[i].y, p[i].x});
+    }
+    return best;
+}
+```
+
 ##### convex_hull
 ```cpp
 struct Point {
@@ -846,6 +875,49 @@ struct Hull {
         h.resize(k - 1);
     }
 };
+```
+
+##### geo_base
+```cpp
+// cross(a, b, c): >0 LEFT, <0 RIGHT, 0 collinear; seg_hit(a, b, c, d): bool
+struct Point {
+    ll x, y;
+};
+
+ll cross(Point a, Point b, Point c) {
+    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+int sgn(ll v) { return (v > 0) - (v < 0); }
+
+bool on_seg(Point a, Point b, Point p) {
+    return !cross(a, b, p) && min(a.x, b.x) <= p.x && p.x <= max(a.x, b.x)
+                           && min(a.y, b.y) <= p.y && p.y <= max(a.y, b.y);
+}
+
+bool seg_hit(Point a, Point b, Point c, Point d) {
+    if (sgn(cross(a, b, c)) * sgn(cross(a, b, d)) < 0 &&
+        sgn(cross(c, d, a)) * sgn(cross(c, d, b)) < 0) return true;
+    return on_seg(a, b, c) || on_seg(a, b, d) || on_seg(c, d, a) || on_seg(c, d, b);
+}
+```
+
+##### point_in_poly
+```cpp
+// requires geo_base (Point, cross, on_seg)
+// point_in_poly(p, q) -> 1: INSIDE, 0: BOUNDARY, -1: OUTSIDE (O(n))
+int point_in_poly(auto& p, Point q) {
+    int n = p.size();
+    bool in = false;
+    for (int i = 0; i < n; ++i) {
+        Point a = p[i], b = p[(i + 1) % n];
+        if (on_seg(a, b, q)) return 0;
+        if ((a.y > q.y) != (b.y > q.y) && (cross(a, b, q) > 0) == (b.y > a.y)) {
+            in ^= 1;
+        }
+    }
+    return in ? 1 : -1;
+}
 ```
 
 ##### polygon_area
@@ -1836,6 +1908,9 @@ b.to_string()                // Convert to "0101..." string
   $b = \sum_{k=0}^{n-1} \gcd(|x_{k+1}-x_k|, |y_{k+1}-y_k|)$.
 - **Heron's Formula**: $s = \frac{a+b+c}{2}, \quad A = \sqrt{s(s-a)(s-b)(s-c)}$.
 - **Circles & 3D Solids**: Circle $A = \pi r^2, C = 2\pi r$; Sphere $V = \frac{4}{3}\pi r^3, SA = 4\pi r^2$; Cylinder $V = \pi r^2 h$; Cone $V = \frac{1}{3}\pi r^2 h$.
+- **Cross Product Sign**: $(b - a) \times (c - a) > 0 \implies c$ is LEFT of $a \to b$, $< 0 \implies$ RIGHT, $= 0 \implies$ collinear.
+- \textbf{Max Manhattan Distance (45$^\circ$ Rotation)}: $|dx| + |dy| = \max(|(x_1+y_1)-(x_2+y_2)|, |(x_1-y_1)-(x_2-y_2)|)$; track $\min/\max$ of $x+y$ and $x-y$.
+- **Sum of Manhattan Distances**: $x, y$ independent; after sorting, $v_i$ contributes $i \cdot v_i - \sum_{j<i} v_j$.
 
 ##### multi_testcase_guide
 ```cpp

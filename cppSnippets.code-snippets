@@ -311,6 +311,35 @@
             "};"
         ]
     },
+    "closest_pair": {
+        "prefix": "closest_pair",
+        "scope": "cpp",
+        "description": "[geometry] closest_pair",
+        "body": [
+            "// closest_pair(p) -> min squared distance, O(n log n) (p: vector<Point>)",
+            "ll closest_pair(auto p) {",
+            "    sort(p.begin(), p.end(), [](auto a, auto b) {",
+            "        return a.x == b.x ? a.y < b.y : a.x < b.x;",
+            "    });",
+            "    set<pair<ll, ll>> s;",
+            "    ll best = LLONG_MAX;",
+            "    for (int i = 0, j = 0; i < (int)p.size(); ++i) {",
+            "        ll d = ceill(sqrtl(best));",
+            "        while (j < i && p[i].x - p[j].x > d) {",
+            "            s.erase({p[j].y, p[j].x});",
+            "            j++;",
+            "        }",
+            "        for (auto it = s.lower_bound({p[i].y - d, LLONG_MIN});",
+            "             it != s.end() && it->first <= p[i].y + d; ++it) {",
+            "            ll dy = it->first - p[i].y, dx = it->second - p[i].x;",
+            "            best = min(best, dx * dx + dy * dy);",
+            "        }",
+            "        s.insert({p[i].y, p[i].x});",
+            "    }",
+            "    return best;",
+            "}"
+        ]
+    },
     "codebook_debug": {
         "prefix": "codebook_debug",
         "scope": "cpp",
@@ -689,6 +718,34 @@
             "        }",
             "    }",
             "};"
+        ]
+    },
+    "geo_base": {
+        "prefix": "geo_base",
+        "scope": "cpp",
+        "description": "[geometry] geo_base",
+        "body": [
+            "// cross(a, b, c): >0 LEFT, <0 RIGHT, 0 collinear; seg_hit(a, b, c, d): bool",
+            "struct Point {",
+            "    ll x, y;",
+            "};",
+            "",
+            "ll cross(Point a, Point b, Point c) {",
+            "    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);",
+            "}",
+            "",
+            "int sgn(ll v) { return (v > 0) - (v < 0); }",
+            "",
+            "bool on_seg(Point a, Point b, Point p) {",
+            "    return !cross(a, b, p) && min(a.x, b.x) <= p.x && p.x <= max(a.x, b.x)",
+            "                           && min(a.y, b.y) <= p.y && p.y <= max(a.y, b.y);",
+            "}",
+            "",
+            "bool seg_hit(Point a, Point b, Point c, Point d) {",
+            "    if (sgn(cross(a, b, c)) * sgn(cross(a, b, d)) < 0 &&",
+            "        sgn(cross(c, d, a)) * sgn(cross(c, d, b)) < 0) return true;",
+            "    return on_seg(a, b, c) || on_seg(a, b, d) || on_seg(c, d, a) || on_seg(c, d, b);",
+            "}"
         ]
     },
     "kruskal": {
@@ -1128,6 +1185,27 @@
             "        return kth(roots[version_l], roots[version_r], 0, n - 1, k);",
             "    }",
             "};"
+        ]
+    },
+    "point_in_poly": {
+        "prefix": "point_in_poly",
+        "scope": "cpp",
+        "description": "[geometry] point_in_poly",
+        "body": [
+            "// requires geo_base (Point, cross, on_seg)",
+            "// point_in_poly(p, q) -> 1: INSIDE, 0: BOUNDARY, -1: OUTSIDE (O(n))",
+            "int point_in_poly(auto& p, Point q) {",
+            "    int n = p.size();",
+            "    bool in = false;",
+            "    for (int i = 0; i < n; ++i) {",
+            "        Point a = p[i], b = p[(i + 1) % n];",
+            "        if (on_seg(a, b, q)) return 0;",
+            "        if ((a.y > q.y) != (b.y > q.y) && (cross(a, b, q) > 0) == (b.y > a.y)) {",
+            "            in ^= 1;",
+            "        }",
+            "    }",
+            "    return in ? 1 : -1;",
+            "}"
         ]
     },
     "polygon_area": {
