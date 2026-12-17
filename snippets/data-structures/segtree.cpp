@@ -17,33 +17,38 @@ struct SegTree {
     int n;
     vector<Node> tree;
 
-    SegTree(int n = 0) : n(n), tree(2 * n) {}
+    SegTree(int n = 0) : n(n), tree(4 * n) {}
     SegTree(auto& arr) { build(arr); }
 
+    void build(auto& arr, int p, int l, int r) {
+        if (l == r) { tree[p] = Node(arr[l]); return; }
+        int mid = (l + r) / 2;
+        build(arr, 2 * p, l, mid);
+        build(arr, 2 * p + 1, mid + 1, r);
+        tree[p] = merge(tree[2 * p], tree[2 * p + 1]);
+    }
     void build(auto& arr) {
         n = arr.size();
-        tree.assign(2 * n, Node());
-        for (int i = 0; i < n; i++) tree[n + i] = Node(arr[i]);
-        for (int i = n - 1; i > 0; --i) tree[i] = merge(tree[i << 1], tree[i << 1 | 1]);
+        tree.assign(4 * n, Node());
+        build(arr, 1, 0, n - 1);
     }
 
-    void update(int p, Node val) {
-        for (tree[p += n] = val; p > 1; p >>= 1) {
-            tree[p >> 1] = merge(tree[p & ~1], tree[p | 1]);
-        }
+    void update(int pos, Node val, int p, int l, int r) {
+        if (l == r) { tree[p] = val; return; }
+        int mid = (l + r) / 2;
+        if (pos <= mid) update(pos, val, 2 * p, l, mid);
+        else            update(pos, val, 2 * p + 1, mid + 1, r);
+        tree[p] = merge(tree[2 * p], tree[2 * p + 1]);
     }
+    void update(int pos, Node val) { update(pos, val, 1, 0, n - 1); }
 
-    void add(int p, Node val) {
-        update(p, merge(tree[p + n], val));
+    Node query(int ql, int qr, int p, int l, int r) {
+        if (ql <= l && r <= qr) return tree[p];
+        int mid = (l + r) / 2;
+        if (qr <= mid) return query(ql, qr, 2 * p, l, mid);
+        if (ql > mid)  return query(ql, qr, 2 * p + 1, mid + 1, r);
+        return merge(query(ql, qr, 2 * p, l, mid), query(ql, qr, 2 * p + 1, mid + 1, r));
     }
-
-    // inclusive [l, r]
-    Node query(int l, int r) {
-        Node resL, resR;
-        for (l += n, r += n + 1; l < r; l >>= 1, r >>= 1) {
-            if (l & 1) resL = merge(resL, tree[l++]);
-            if (r & 1) resR = merge(tree[--r], resR);
-        }
-        return merge(resL, resR);
-    }
+    // inclusive [ql, qr]
+    Node query(int ql, int qr) { return query(ql, qr, 1, 0, n - 1); }
 };
