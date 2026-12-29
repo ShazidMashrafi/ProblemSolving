@@ -1,3 +1,0 @@
-On terminal run: find /usr/include -name "stdc++.h"
-Go to the file path, open terminal there.
-On terminal run: g++ -std=c++20 stdc++.h 

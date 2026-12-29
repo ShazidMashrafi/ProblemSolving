@@ -1,0 +1,26 @@
+\noindent Unlisted container ops (\texttt{push\_back}, \texttt{front}, \texttt{back}, \texttt{size}, \texttt{[]}) are $O(1)$.
+
+\subsection*{Non-$O(1)$ Container Operations}
+\begin{itemize}
+    \setlength\itemsep{0.2em}
+    \item \textbf{Vector / Deque}: \texttt{clear}, \texttt{insert}, \texttt{erase} $\to O(N)$.
+    \item \textbf{String concat}: \texttt{s = s + c} $\to O(N)$; use \texttt{s += c} $O(1)$.
+    \item \textbf{String ops}: \texttt{substr}, \texttt{stoi}, \texttt{to\_string} $\to O(\text{len})$; \texttt{find} $\to O(NM)$; \texttt{insert/erase} $\to O(N)$.
+    \item \textbf{Set / Map / Multiset}: ops $\to O(\log N)$, \texttt{clear} $\to O(N)$, max = \texttt{*prev(s.end())}.
+\end{itemize}
+
+\subsection*{Traps, Parsing \& Idioms}
+\begin{itemize}
+    \setlength\itemsep{0.2em}
+    \item \textbf{Set \texttt{lower\_bound}}: Use \texttt{s.lower\_bound(x)} ($O(\log N)$), never \texttt{std::lower\_bound(all(s), x)} ($O(N)$ TLE).
+    \item \textbf{Multiset \texttt{erase}}: \texttt{ms.erase(x)} deletes \textit{all} copies. Use \texttt{ms.erase(ms.find(x))} for one.
+    \item \textbf{Min-Heap PQ}: \texttt{priority\_queue<int, vector<int>, greater<>> pq;}
+    \item \textbf{Comparator}: \texttt{struct Cmp \{ bool operator()(auto a, auto b) \{ return a.second > b.second; \} \};}
+    \item \textbf{\texttt{unordered\_map} Anti-Hack}: \texttt{mp.reserve(1 << 18); mp.max\_load\_factor(0.25);}
+    \item \textbf{\texttt{stringstream} (parse a line)}: \texttt{getline(cin >> ws, line); stringstream ss(line);} \\
+    \texttt{string w; while (ss >> w) \{ ... \}}
+    \item \textbf{Algorithms}:\\
+    \texttt{nth\_element(a.begin(), a.begin() + k, a.end())} ($O(N)$ avg)\\
+    \texttt{a.erase(unique(all(a)), a.end())} (dedup sorted)\\
+    \texttt{accumulate(all(a), 0LL)} (\texttt{0LL} avoids 32-bit overflow)
+\end{itemize}

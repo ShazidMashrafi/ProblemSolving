@@ -1,0 +1,12 @@
+\begin{itemize}
+    \setlength\itemsep{0.3em}
+    \item \textbf{0/1 Knapsack (1D)}: Loop capacity \texttt{w} descending (\texttt{W} down to \texttt{wt[i]}); ascending turns into unbounded knapsack.
+    \item \textbf{Subset Sum Bitset}: \texttt{bitset<S+1> dp; dp[0] = 1; for (int x : a) dp |= (dp << x);} ($O(NS / 64)$).
+    \item \textbf{DP Optimizations}:
+    \begin{itemize}
+        \item \textbf{D\&C DP}: $dp[k][i] = \min_{j<i}(prev[j] + cost(j+1, i))$ with monotone $opt[k][i] \to O(n \log n)$ per layer.
+        \item \textbf{Knuth DP}: Interval DP with $opt[l][r-1] \le opt[l][r] \le opt[l+1][r] \to O(n^2)$.
+        \item \textbf{CHT / Li Chao}: Transitions of form $mx + b$ (monotone slopes or dynamic Li Chao tree).
+    \end{itemize}
+    \item \textbf{DP Checklist}: (1) state sufficient? (2) base cases right? (3) loop order preserves old states? (4) impossible states \texttt{INF} and never overflowed? (5) test $n=0/1$.
+\end{itemize}

@@ -1,0 +1,22 @@
+\subsection*{General Pitfalls \& Idioms}
+\begin{itemize}
+    \setlength\itemsep{0.3em}
+    \item \textbf{Division \& Floats}: Prefer multiplication/mod-inverse over division. Never compare floats with \texttt{==}; use \texttt{fabs(a - b) < 1e-9}.
+    \item \textbf{Integer Overflow}: Watch $N(N-1)/2$, sums, powers, and bit shifts (\texttt{1LL << k}).
+    \item \textbf{Float Binary Search}: Use fixed iterations (80--100), not \texttt{while (hi - lo > eps)}.
+    \item \textbf{Bounds \& Indexing}: Out-of-bounds/negative indices cause silent WA/RTE; always double-check 0 vs 1 indexing.
+    \item \textbf{Clean Array Print}: \texttt{cout << a[i] << " \textbackslash n"[i + 1 == n];} (index \texttt{0} = space, \texttt{1} = newline).
+    \item \textbf{Anti-Hack Shuffle}: \texttt{mt19937\_64 rng(chrono::steady\_clock::now().time\_since\_epoch().count()); shuffle(all(a), rng);}
+    \item \textbf{Print \texttt{\_\_int128}}: \texttt{string s; if (x < 0) \{ cout << '-'; x = -x; \} do \{ s += '0' + (int)(x \% 10); x /= 10; \} while (x); reverse(all(s)); cout << s;}
+    \item \textbf{Interactive Problems}: Flush after every query (\texttt{cout << endl;} or \texttt{cout.flush();}); don't keep \texttt{endl} defined as \texttt{'\textbackslash n'} without flushing.
+    \item \textbf{Heavy-Light String Trick}: If $|s| > \sqrt{\text{max\_len}}$, use polynomial hashing; else use Trie.
+\end{itemize}
+
+\subsection*{Lambda Functions}
+\noindent\textbf{Syntax:} \texttt{[capture](params) -> ret \{ body \};}
+\begin{enumerate}
+    \setlength\itemsep{0.2em}
+    \item \textbf{\texttt{[\&]}} (capture all by ref, inside \texttt{solve()}): \texttt{auto ok = [\&](ll mid) \{ return cnt >= k; \};}
+    \item \textbf{\texttt{[]}} (capture nothing, comparators): \texttt{sort(all(a), [](auto\& a, auto\& b) \{ return a.first < b.first; \});}
+    \item \textbf{\texttt{(auto\& self)}} (recursive lambda): \texttt{auto dfs = [\&](auto\& self, int u) -> void \{ self(self, v); \};}
+\end{enumerate}

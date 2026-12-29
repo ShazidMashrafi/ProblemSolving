@@ -76,13 +76,14 @@
   - [z_function](#z_function)
 
 - **guides**
-  - [STL_operations](#stl_operations)
-  - [bits](#bits)
-  - [general_tips](#general_tips)
-  - [lambda_functions](#lambda_functions)
-  - [math_reference](#math_reference)
-  - [multi_testcase_guide](#multi_testcase_guide)
-  - [precompile_stdcpp](#precompile_stdcpp)
+  - [bits_cheatsheet](#bits_cheatsheet)
+  - [cpp_tips](#cpp_tips)
+  - [dp_guide](#dp_guide)
+  - [ds_tips](#ds_tips)
+  - [geometry_formulas](#geometry_formulas)
+  - [graph_tips](#graph_tips)
+  - [math_formulas](#math_formulas)
+  - [stl_cheatsheet](#stl_cheatsheet)
   - [sublime_build](#sublime_build)
 
 ---
@@ -1865,237 +1866,134 @@ vector<int> z_func(auto& s) {
 ---
 #### guides
 
-##### STL_operations
-```cpp
-// ================================================================
-// STL COMPLEXITY & CHEATSHEET
-// Rule: Any operation NOT listed below is O(1) (e.g. push_back,
-// pop_back, front, back, size, empty, operator[] on vector/deque).
-// ================================================================
+##### bits_cheatsheet
+Always use `1LL << i` for 64-bit shifts.
 
-// --- VECTOR / DEQUE / LIST ---
-v.clear()                         // O(N)
-v.erase(iter), v.insert(iter, x)  // O(N) - shifts subsequent elements
-v.erase(start_iter, end_iter)     // O(N)
+###### Built-ins & Binary Print
+- `__builtin_popcountll(n)` — count of set bits
+- `__builtin_clzll(n)` — leading 0s (MSB = `63 - clzll(n)`)
+- `__builtin_ctzll(n)` — trailing 0s (LSB index, 0-idx)
+- `__lg(n)` — $\lfloor \log_2 n \rfloor$
+- **Print Binary**: `cout << bitset<32>(n) << '\n';`
 
-// --- PRIORITY QUEUE ---
-priority_queue<int> pq;                                    // Max-heap
-priority_queue<int, vector<int>, greater<int>> pq;         // Min-heap
-// Custom comparator (sort by second ascending):
-struct Cmp { bool operator()(const pair<int,int>& a, const pair<int,int>& b) { return a.second > b.second; } };
-priority_queue<pair<int,int>, vector<pair<int,int>>, Cmp> pq;
-pq.push(x), pq.pop()              // O(log N)
+###### Bit Operations (64-bit)
+- **Check**: `(n >> i) & 1`
+- **Set**: `n | (1LL << i)`
+- **Clear**: `n & ~(1LL << i)`
+- **Toggle**: `n ^{` (1LL << i)}
+- **Lowest Bit**: `n & -n`
+- **Clear Lowest**: `n & (n - 1)`
+- **$k$ Ones**: `(1LL << k) - 1`
+- **Power of 2**: `n > 0 && !(n & (n - 1))`
 
-// --- SET / MULTISET / MAP (Red-Black Tree) ---
-// insert, erase, find, count, lower_bound, upper_bound: all O(log N)
-s.clear(), m.clear()              // O(N)
-// TRAP 1: Never use std::lower_bound on std::set!
-s.lower_bound(x);                 // O(log N) - CORRECT
-std::lower_bound(s.begin(), s.end(), x); // O(N) - TLE! (Iterators cannot jump)
-// TRAP 2: multiset::erase(val) deletes ALL copies!
-ms.erase(val);                    // O(log N + count) - erases ALL instances of val
-ms.erase(ms.find(val));           // O(log N) - erases ONLY ONE instance
+###### Loops, Identities & Bitset
+- **Iterate Set Bits**: `while (m) { int b = __builtin_ctzll(m); m &= m - 1; }`
+- **Iterate Submasks** ($O(3^n)$ total): `for (int s = m; s > 0; s = (s - 1) & m) {}`
+- **Bit Identities**: $a + b = (a \oplus b) + 2(a \& b) = (a | b) + (a \& b)$ and $a \oplus b = (a | b) - (a \& b)$
+- **Prefix XOR**: `px[r + 1] ^{` px[l]}
+- **`std::bitset<N>`** (fixed $N$, $\sim 64\times$ faster): `set`, `reset`, `flip`, `count`, `to_ullong`
+- **Iterate Bitset 1s**: `for (int i = b._Find_first(); i < N; i = b._Find_next(i))`
 
-// --- UNORDERED SET / MAP (Hash Table) ---
-// insert, erase, find, count: O(1) average, O(N) worst-case under collisions
+##### cpp_tips
+###### General Pitfalls & Idioms
+- **Division & Floats**: Prefer multiplication/mod-inverse over division. Never compare floats with `==`; use `fabs(a - b) < 1e-9`.
+- **Integer Overflow**: Watch $N(N-1)/2$, sums, powers, and bit shifts (`1LL << k`).
+- **Float Binary Search**: Use fixed iterations (80–100), not `while (hi - lo > eps)`.
+- **Bounds & Indexing**: Out-of-bounds/negative indices cause silent WA/RTE; always double-check 0 vs 1 indexing.
+- **Clean Array Print**: `cout << a[i] << " \n"[i + 1 == n];` (index `0` = space, `1` = newline).
+- **Anti-Hack Shuffle**: `mt19937_64 rng(chrono::steady_clock::now().time_since_epoch().count()); shuffle(all(a), rng);`
+- **Print `__int128**`: `string s; if (x < 0) { cout << '-'; x = -x; } do { s += '0' + (int)(x % 10); x /= 10; } while (x); reverse(all(s)); cout << s;`
+- **Interactive Problems**: Flush after every query (`cout << endl;` or `cout.flush();`); don't keep `endl` defined as `'\n'` without flushing.
+- **Heavy-Light String Trick**: If $|s| > \sqrt{\text{max\_len}}$, use polynomial hashing; else use Trie.
 
-// --- STRING OPERATIONS ---
-s += c, s.push_back(c)            // O(1) amortized
-s = s + c                         // O(N) - Copies entire string! TLE in loops!
-s.substr(pos, len)                // O(len) - Copies characters
-s.find(pat), s.rfind(pat)         // O(N * M)
-s.replace(), s.insert(), s.erase()// O(N)
-stoi(s), to_string(x)             // O(len)
+###### Lambda Functions
+**Syntax:** `[capture](params) -> ret { body };`
+- **`[&]`** (capture all by ref, inside `solve()`): `auto ok = [&](ll mid) { return cnt >= k; };`
+- **`[]`** (capture nothing, comparators): `sort(all(a), [](auto& a, auto& b) { return a.first < b.first; });`
+- **`(auto& self)`** (recursive lambda): `auto dfs = [&](auto& self, int u) -> void { self(self, v); };`
 
-// --- ESSENTIAL ALGORITHMS ---
-nth_element(a.begin(), a.begin() + k, a.end()); // O(N) average: puts k-th smallest at index k
-lower_bound(a.begin(), a.end(), x);   // O(log N) on sorted random-access
-upper_bound(a.begin(), a.end(), x);   // O(log N) on sorted random-access
-unique(a.begin(), a.end());           // O(N) - requires sorted array
-// Remove duplicates idiom:
-a.erase(unique(a.begin(), a.end()), a.end());   // O(N)
-accumulate(a.begin(), a.end(), 0LL);  // O(N) - use 0LL to prevent 32-bit overflow
+##### dp_guide
+- **0/1 Knapsack (1D)**: Loop capacity `w` descending (`W` down to `wt[i]`); ascending turns into unbounded knapsack.
+- **Subset Sum Bitset**: `bitset<S+1> dp; dp[0] = 1; for (int x : a) dp |= (dp << x);` ($O(NS / 64)$).
+- **DP Optimizations**:
+  - **D&C DP**: $dp[k][i] = \min_{j<i}(prev[j] + cost(j+1, i))$ with monotone $opt[k][i] \to O(n \log n)$ per layer.
+  - **Knuth DP**: Interval DP with $opt[l][r-1] \le opt[l][r] \le opt[l+1][r] \to O(n^2)$.
+  - **CHT / Li Chao**: Transitions of form $mx + b$ (monotone slopes or dynamic Li Chao tree).
+- **DP Checklist**: (1) state sufficient? (2) base cases right? (3) loop order preserves old states? (4) impossible states `INF` and never overflowed? (5) test $n=0/1$.
 
-// --- COORDINATE COMPRESSION & 2D PREFIX SUM ---
-vector<ll> xs = a;
-sort(xs.begin(), xs.end());
-xs.erase(unique(xs.begin(), xs.end()), xs.end());
-auto id = [&](ll x) { return lower_bound(xs.begin(), xs.end(), x) - xs.begin(); };
-// 2D Prefix Sum (1-indexed):
-// P[x][y] = a[x][y] + P[x-1][y] + P[x][y-1] - P[x-1][y-1];
-// rect(x1,y1..x2,y2) = P[x2][y2] - P[x1-1][y2] - P[x2][y1-1] + P[x1-1][y1-1];
-```
+##### ds_tips
+- **Coordinate Compression**: `vector<ll> xs = a; sort(all(xs)); xs.erase(unique(all(xs)), xs.end()); auto id = [&](ll x) { return lower_bound(all(xs), x) - xs.begin(); };` (include all queried/updated values first; preserves order, not distances).
+- **2D Prefix Sum** (1-indexed): Build `P[x][y] = a[x][y] + P[x-1][y] + P[x][y-1] - P[x-1][y-1]`. Query $(x_1,y_1)..(x_2,y_2)$: `P[x2][y2] - P[x1-1][y2] - P[x2][y1-1] + P[x1-1][y1-1]`.
+- **2D Difference Array** (offline rect add $+v$ on $(x_1,y_1)..(x_2,y_2)$): `D[x1][y1]+=v; D[x2+1][y1]-=v; D[x1][y2+1]-=v; D[x2+1][y2+1]+=v;`, then take 2D prefix sum.
+- **Choosing a DS**: Static min/max/gcd $\to$ `SparseTable` ($O(1)$); Point add + prefix/range sum $\to$ `BIT` / `SegTree`; Range update $\to$ `LazySeg`; Offline range freq $\to$ `Mo`; Static range count $\le x$ $\to$ `MSTree`; Dynamic/history $k$-th $\to$ `PST`.
 
-##### bits
-```cpp
-// ================================================================
-// BITS & BITSET CHEATSHEET
-// Always use 1LL when bit-shifting 64-bit integers: (1LL << i)
-// ================================================================
-
-// --- GCC 64-bit Built-ins ---
-__builtin_popcountll(n); // Number of set bits
-__builtin_clzll(n);      // Leading zeros (63 - clzll(n) = highest set bit, 0-indexed)
-__builtin_ctzll(n);      // Trailing zeros (index of lowest set bit, 0-indexed)
-
-// --- Bit Operations (64-bit safe) ---
-check_bit(n, i)     : (n & (1LL << i)) != 0
-set_bit(n, i)       : n | (1LL << i)
-clear_bit(n, i)     : n & ~(1LL << i)
-toggle_bit(n, i)    : n ^ (1LL << i)
-lowest_set_bit(n)   : n & (-n)
-clear_lowest_bit(n) : n & (n - 1)
-n_set_bits(n)       : (1LL << n) - 1            // e.g. 3 -> 0b111 (7)
-is_power_of_two(n)  : n > 0 && !(n & (n - 1))
-
-// --- Submask Enumeration (Iterates all submasks of mask in O(3^n) total) ---
-for (int sub = mask; sub > 0; sub = (sub - 1) & mask) { /* process sub */ }
-
-// --- Bit Math Identities ---
-// a + b = (a ^ b) + 2 * (a & b)
-// a + b = (a | b) + (a & b)
-// a ^ b = (a | b) - (a & b)
-
-// --- std::bitset<SIZE> ---
-// Size must be compile-time constant. Operations are ~64x faster than bool array.
-bitset<SIZE> b;              // All 0s
-bitset<SIZE> b(val);         // From integer val (or bitset<SIZE> b("1010"))
-b.set(pos), b.reset(pos)     // Set to 1, reset to 0
-b.flip(pos), b.flip()        // Toggle bit at pos, invert all bits
-b.count()                    // Number of set bits (popcount)
-b.any(), b.none(), b.all()   // True if any / none / all bits are set
-b.to_ullong()                // Convert to unsigned long long (<= 64 bits)
-b.to_string()                // Convert to "0101..." string
-// Bitwise operators between same-size bitsets: &, |, ^, ~, <<, >>
-```
-
-##### general_tips
-- **Division**: Do as little division as possible; prefer multiplication and modular inverse.
-- **Floating Point Precision**: `float` (least) < `double` < `long double` (most).
-- **Float Comparisons**: Never use `a == b`; always use `fabs(a - b) < 1e-9`.
-- **Integer Overflow**: Watch for $N \cdot (N - 1) / 2$, large sums, powers, and bit shifts (`1LL << k`).
-- **Binary Search Precision**: Using a fixed number of iterations (e.g. 80–100) is far more reliable than `while (hi - lo > eps)`.
-- **Bounds Check**: Out of bounds and negative indices cause silent RTE / WA. Check graph index 1 vs 0.
-- **Loop Variables**: Never shadow outer loop variables in inner loops (`i`, `j`).
-- **Randomization Trick**: To bypass anti-hash/anti-quicksort test cases, shuffle with high-precision clock:
-  - `auto s = chrono::steady_clock::now();`
-  - `mt19937_64 rng(s.time_since_epoch().count());`
-  - `shuffle(a.begin(), a.end(), rng);`
-- **Trigonometry**: `sin`, `cos`, `atan2` work with radians. To convert: $\text{deg} = \text{rad} \cdot \frac{180}{\pi}$, $\text{rad} = \text{deg} \cdot \frac{\pi}{180}$.
-- **Modulo Properties**:
-  - $(a + b) \pmod m = ((a \bmod m) + (b \bmod m)) \bmod m$
-  - $(a - b) \pmod m = ((a \bmod m) - (b \bmod m) + m) \bmod m$
-  - $(a \cdot b) \pmod m = ((a \bmod m) \cdot (b \bmod m)) \bmod m$
-  - $(a / b) \pmod m = (a \cdot b^{m - 2}) \bmod m \quad (\text{for prime } m)$
-  - If $a \bmod k = b \bmod k$, then $(a - b) \bmod k = 0$.
-- **Heavy-Light String Trick**: If string length $> \sqrt{\text{max\_length}}$, use polynomial hashing; else use Trie.
-- **DP Patterns & Pitfalls**:
-  - **0/1 Knapsack (1D)**: Loop capacity `w` descending (`W` down to `wt[i]`); ascending becomes unbounded knapsack.
-  - **Subset Sum Bitset**: `bitset<S+1> dp; dp[0] = 1; for (int x : a) dp |= (dp << x);`
-  - **DP Optimizations**: D&C ($opt[k][i]$ monotone $\to O(n \log n)$); Knuth ($opt[l][r-1] \le opt[l][r] \le opt[l+1][r] \to O(n^2)$); CHT/Li Chao (lines $mx+b$).
-  - **DP Checklist**: sufficient state, base cases, loop order, `INF` never overflowed/added to, $n=0/1$.
-
-##### lambda_functions
-**Syntax:** `[capture](parameters) -> return_type { body \`;}
-
-- **`[&]** — Capture ALL outer variables by reference` (use inside `solve()`):  
-  `auto check = [&](ll mid) { return count >= k; \`;}
-
-- **`[]** — Capture NOTHING` (for standalone comparators):  
-  `sort(a.begin(), a.end(), [](auto& a, auto& b) { ... \`);}
-
-- **`(auto& a)** — Parameter by reference` (zero-copy for pair/struct/string):  
-  `[](const auto& a, const auto& b) { return a.first < b.first; \`}
-
-- **`(auto& self)** — Recursive lambda self-reference`:  
-  `auto dfs = [&](auto& self, int u) -> void { self(self, v); \`;}
-
-##### math_reference
-###### Combinatorics & Sequences
-- **Catalan Numbers**: $C_n = \frac{1}{n+1}\binom{2n}{n} = \binom{2n}{n} - \binom{2n}{n-1}$.
-  Recurrence: $C_n = \sum_{i=0}^{n-1} C_i C_{n-1-i}$, with $C_0=1$.
-  Values: $1, 1, 2, 5, 14, 42, 132, 429, 1430, 4862$.
-  *Models*: Valid brackets of length $2n$, binary trees with $n$ nodes, monotonic paths on grid not crossing diagonal, polygon triangulation into $n-2$ triangles.
-- **Stars and Bars**: Ways to choose $k$ terms summing to $n$:
-  $x_1 + \dots + x_k = n, \ x_i \ge 0 \implies \binom{n+k-1}{k-1}$; \quad
-  $x_i \ge 1 \implies \binom{n-1}{k-1}$.
-- **Derangements** (permutations where $\pi(i) \ne i$ for all $i$):
-  $D_n = (n-1)(D_{n-1} + D_{n-2}) = n D_{n-1} + (-1)^n \approx \left[\frac{n!}{e}\right]$.
-  Values: $D_0=1, D_1=0, D_2=1, D_3=2, D_4=9, D_5=44, D_6=265$.
-- **Sum Formulas**:
-  $\sum_{i=1}^n i = \frac{n(n+1)}{2}, \quad
-  \sum_{i=1}^n i^2 = \frac{n(n+1)(2n+1)}{6}, \quad
-  \sum_{i=1}^n i^3 = \left(\frac{n(n+1)}{2}\right)^2$.
-
-###### Number Theory
-- **Euler's Totient Function**: $\phi(n) = n \prod_{p|n} \left(1 - \frac{1}{p}\right)$. Count of $1 \le k \le n$ with $\gcd(k, n) = 1$.
-- **Euler's Theorem**: $a^{\phi(m)} \equiv 1 \pmod m$ if $\gcd(a, m) = 1$.
-- **Power Reduction (General Modulo)**: For any $a, m$ and $b \ge \phi(m)$:
-  $a^b \equiv a^{(b \bmod \phi(m)) + \phi(m)} \pmod m$ (holds even if $\gcd(a, m) \ne 1$).
-- **Divisors**: For prime factorization $n = p_1^{e_1} \dots p_k^{e_k}$:
-  Count $d(n) = \prod (e_i + 1)$; \quad
-  Sum $\sigma(n) = \prod \frac{p_i^{e_i+1}-1}{p_i-1}$.
-- **Coprime Sum**: $\sum_{1 \le k \le n, \gcd(k, n)=1} k = \frac{n \cdot \phi(n)}{2} \quad (\text{for } n > 1)$.
-- **Lucas' Theorem**: For prime $p$, write $n, k$ in base $p$: $n = \sum n_i p^i$, $k = \sum k_i p^i$:
-  $\binom{n}{k} \equiv \prod \binom{n_i}{k_i} \pmod p$.
-- \textbf{Legendre ($v_p(n!)$)}: Exponent of prime $p$ in $n!$ is $\sum_{k \ge 1} \lfloor n / p^k \rfloor$ (`while (n) { n /= p; e += n; \`}).
-- **Inclusion-Exclusion**: Count in $1..N$ divisible by at least one $d_i$: $\sum_{\emptyset \ne S} (-1)^{|S|+1} \lfloor N / \text{lcm}(S) \rfloor$. Divide before multiplying for $\text{lcm}(a, b) = (a / \gcd(a, b)) \cdot b$.
-
-###### Geometry & Lattice
-- **Pick's Theorem**: For simple polygon with integer vertices:
-  $A = i + \frac{b}{2} - 1 \iff i = A - \frac{b}{2} + 1$,
-  where $A$ = area, $i$ = strictly interior lattice points, $b$ = boundary lattice points:
-  $b = \sum_{k=0}^{n-1} \gcd(|x_{k+1}-x_k|, |y_{k+1}-y_k|)$.
+##### geometry_formulas
+- **Cross Product Sign**: $(b - a) \times (c - a) > 0 \implies c$ is LEFT of $a \to b$, $< 0 \implies$ RIGHT, $= 0 \implies$ collinear.
+- **Dot Product**: $(b-a) \cdot (c-a) = |b-a||c-a|\cos\theta$ ($>0$ acute, $=0$ perpendicular, $<0$ obtuse).
+- **Point-to-Line Distance**: Distance from $p$ to line $ab$ is $\frac{|(b-a) \times (p-a)|}{|b-a|}$.
+- **Pick's Theorem** (integer polygon): $A = i + \frac{b}{2} - 1 \iff i = A - \frac{b}{2} + 1$, where $b = \sum_{k=0}^{n-1} \gcd(|x_{k+1}-x_k|, |y_{k+1}-y_k|)$.
 - **Heron's Formula**: $s = \frac{a+b+c}{2}, \quad A = \sqrt{s(s-a)(s-b)(s-c)}$.
 - **Circles & 3D Solids**: Circle $A = \pi r^2, C = 2\pi r$; Sphere $V = \frac{4}{3}\pi r^3, SA = 4\pi r^2$; Cylinder $V = \pi r^2 h$; Cone $V = \frac{1}{3}\pi r^2 h$.
-- **Cross Product Sign**: $(b - a) \times (c - a) > 0 \implies c$ is LEFT of $a \to b$, $< 0 \implies$ RIGHT, $= 0 \implies$ collinear.
-- \textbf{Max Manhattan Distance (45$^\circ$ Rotation)}: $|dx| + |dy| = \max(|(x_1+y_1)-(x_2+y_2)|, |(x_1-y_1)-(x_2-y_2)|)$; track $\min/\max$ of $x+y$ and $x-y$.
+- **Trigonometry**: `sin`, `cos`, `atan2` use radians: $\text{deg} = \text{rad} \cdot \frac{180}{\pi}$, $\text{rad} = \text{deg} \cdot \frac{\pi}{180}$.
+- **Max Manhattan Distance (45$^\circ$ Rotation)**: $|dx| + |dy| = \max(|(x_1+y_1)-(x_2+y_2)|, |(x_1-y_1)-(x_2-y_2)|)$; track $\min/\max$ of $x+y$ and $x-y$.
 - **Sum of Manhattan Distances**: $x, y$ independent; after sorting, $v_i$ contributes $i \cdot v_i - \sum_{j<i} v_j$.
+
+##### graph_tips
+- **Reset Only Up To $n$**: Loop `1..n` to clear `g[i]`, `dist[i]`, `vis[i]`; never `memset` full `MAXN` per testcase (avoids $O(T \cdot \text{MAXN})$ TLE).
+- **Read All Input Before Early Exit**: Always finish reading all $m$ edges before returning on impossible cases, or unread input corrupts the next testcase.
+- **Global Arrays vs Local Vectors**: Prefer global `g[N]` cleared up to $n$ (or pass `auto& g` by reference to avoid $O(V+E)$ copies).
+- **2D Grid Reset**: `for (int i = 0; i < n; ++i) fill(dist[i], dist[i] + m, -1);` ($O(NM)$).
+- **8 MB Stack Judges (Toph / SPOJ)**: Recursive DFS on depth $\sim 10^5$ can stack overflow; use `dfs_iter`.
+
+##### math_formulas
+###### Combinatorics & Sequences
+- **Catalan Numbers**: $C_n = \frac{1}{n+1}\binom{2n}{n} = \binom{2n}{n} - \binom{2n}{n-1}$, $C_n = \sum_{i=0}^{n-1} C_i C_{n-1-i}$ ($C_0=1$).
+  Values: $1, 1, 2, 5, 14, 42, 132, 429, 1430, 4862$.
+  *Models*: valid $2n$-brackets, $n$-node binary trees, grid paths not crossing diagonal, $(n+2)$-gon triangulations.
+- **Stars & Bars**: $x_1 + \dots + x_k = n$: $x_i \ge 0 \implies \binom{n+k-1}{k-1}$; \quad $x_i \ge 1 \implies \binom{n-1}{k-1}$.
+- **Derangements** ($\pi(i) \ne i$): $D_n = (n-1)(D_{n-1}+D_{n-2}) = n D_{n-1} + (-1)^n \approx \left[\frac{n!}{e}\right]$.
+  Values: $D_0=1, D_1=0, D_2=1, D_3=2, D_4=9, D_5=44, D_6=265$.
+- **Sum Formulas**: $\sum_{i=1}^n i = \frac{n(n+1)}{2}$, \quad $\sum_{i=1}^n i^2 = \frac{n(n+1)(2n+1)}{6}$, \quad $\sum_{i=1}^n i^3 = \left(\frac{n(n+1)}{2}\right)^2$.
+- **Harmonic & Geometric**: $\sum_{i=1}^n \frac{n}{i} = O(n \log n)$ (divisor/multiple loops); $\sum_{i=0}^{n-1} r^i = \frac{r^n - 1}{r - 1}$ ($r \ne 1$).
+- **Log Base Change ($\log_x y$)**: $\log_x y = \frac{\ln y}{\ln x} = \frac{\log_2 y}{\log_2 x}$ (`logl(y) / logl(x)`). Exact integer $\lfloor \log_x y \rfloor$: `int k = 0; while (y >= x) y /= x, k++;`
+
+###### Number Theory & Modulo
+- **Modulo Rules**: $(a \pm b) \bmod m = ((a \bmod m) \pm (b \bmod m) + m) \bmod m$; $(a/b) \bmod m = a \cdot b^{m-2} \bmod m$ (prime $m$); $a \equiv b \pmod k \iff k \mid (a-b)$.
+- **Euler's Totient & Theorem**: $\phi(n) = n \prod_{p|n} (1 - \frac{1}{p})$ (coprimes in $1..n$); $a^{\phi(m)} \equiv 1 \pmod m$ if $\gcd(a,m)=1$.
+- **Power Reduction**: For any $a, m$ and $b \ge \phi(m)$: $a^b \equiv a^{(b \bmod \phi(m)) + \phi(m)} \pmod m$ (works even if $\gcd(a,m) \ne 1$).
+- **Divisors** ($n = \prod p_i^{e_i}$): Count $d(n) = \prod (e_i + 1)$; \quad Sum $\sigma(n) = \prod \frac{p_i^{e_i+1}-1}{p_i-1}$; \quad Coprime sum ($n>1$): $\frac{n \cdot \phi(n)}{2}$.
+- **Lucas' Theorem** (prime $p$, base-$p$ digits $n_i, k_i$): $\binom{n}{k} \equiv \prod \binom{n_i}{k_i} \pmod p$.
+- **Legendre ($v_p(n!)$)**: $\sum_{k \ge 1} \lfloor n / p^k \rfloor$ (`while (n) { n /= p; e += n; }`).
+- **Inclusion-Exclusion**: Multiples of $\{d_i\}$ in $1..N$: $\sum_{\emptyset \ne S} (-1)^{|S|+1} \lfloor N / \text{lcm}(S) \rfloor$; $\text{lcm}(a,b) = (a / \gcd(a,b)) \cdot b$.
 
 ###### Probability, Expected Value & Misc
 - **Linearity & Indicators**: $E[X+Y] = E[X]+E[Y]$ always (even if dependent). If $X = \sum I_i$, $E[X] = \sum P(\text{event}_i)$. $\text{Var}(X) = E[X^2] - E[X]^2$.
 - **Tail Sum**: For $X \in \mathbb{Z}_{\ge 0}$, $E[X] = \sum_{k \ge 1} P(X \ge k)$. Max of $n$ fair $m$-sided dice: $\sum_{x=1}^m \left(1 - \left(\frac{x-1}{m}\right)^n\right)$.
-- **Distributions**: First success (Geometric): $E = 1/p$; $r$ successes (Neg. Binomial): $E = r/p$; Uniform on $\{a..b\}$: $E = (a+b)/2$.
-- **Josephus (1-indexed)**: $J(1,k)=0,\ J(n,k)=(J(n-1,k)+k) \bmod n$ ($+1$ for 1-indexed). For $k=2$: $2(n - 2^{\lfloor \log_2 n \rfloor}) + 1$.
-- **XOR Basis Facts**: For $n$ vectors with basis rank $r$: $2^r$ distinct subset XORs; each representable value occurs in $2^{n-r}$ subsets ($2^{n-r}-1$ nonempty zero-XOR).
+- **Distributions**: Geometric (1st success): $E = 1/p$; Neg. Binomial ($r$ successes): $E = r/p$; Uniform $\{a..b\}$: $E = (a+b)/2$.
+- **Josephus (1-indexed)**: $J(1,k)=0,\ J(n,k)=(J(n-1,k)+k) \bmod n$ ($+1$ for 1-idx). For $k=2$: $2(n - 2^{\lfloor \log_2 n \rfloor}) + 1$.
+- **XOR Basis Facts**: $n$ vectors, basis rank $r \implies 2^r$ distinct subset XORs; each representable value appears $2^{n-r}$ times ($2^{n-r}-1$ nonempty zero-XOR).
 
-##### multi_testcase_guide
-```cpp
-================================================================
-MULTI-TESTCASE GRAPHS GUIDE
-================================================================
+##### stl_cheatsheet
+Unlisted container ops (`push_back`, `front`, `back`, `size`, `[]`) are $O(1)$.
 
-1. RESET ONLY UP TO N (AVOID O(T * MAXN) TLE)
-   for (int i = 1; i <= n; ++i) {
-       g[i].clear();
-       dist[i] = -1;
-       vis[i] = 0;
-   }
-   // Never: memset(arr, 0, sizeof(arr))
+###### Non-$O(1)$ Container Operations
+- **Vector / Deque**: `clear`, `insert`, `erase` $\to O(N)$.
+- **String concat**: `s = s + c` $\to O(N)$; use `s += c` $O(1)$.
+- **String ops**: `substr`, `stoi`, `to_string` $\to O(\text{len})$; `find` $\to O(NM)$; `insert/erase` $\to O(N)$.
+- **Set / Map / Multiset**: ops $\to O(\log N)$, `clear` $\to O(N)$, max = `*prev(s.end())`.
 
-2. READ ALL INPUT BEFORE EARLY EXIT
-   // BAD:  if (bad) return; // unread input corrupts next test!
-   // GOOD: read all m edges first, then return/print.
-   for (int i = 0; i < m; ++i) cin >> u >> v;
-   if (bad) { cout << -1 << '\n'; return; }
-
-3. GLOBAL STATIC ARRAYS (FASTER THAN LOCAL VECTORS)
-   // Local vector<int> g[n+1] inside solve() causes heap churn.
-   // Use global vector<int> g[N] and g[i].clear() up to n.
-
-4. 2D GRID RESET (O(N * M))
-   for (int i = 0; i < n; ++i) fill(dist[i], dist[i] + m, -1);
-
-5. PASS BY REFERENCE (AVOID O(V + E) COPY)
-   void dfs(int u, const vector<vector<int>>& adj);
-```
-
-##### precompile_stdcpp
-```text
-On terminal run: find /usr/include -name "stdc++.h"
-Go to the file path, open terminal there.
-On terminal run: g++ -std=c++20 stdc++.h 
-```
+###### Traps, Parsing & Idioms
+- **Set `lower_bound**`: Use `s.lower_bound(x)` ($O(\log N)$), never `std::lower_bound(all(s), x)` ($O(N)$ TLE).
+- **Multiset `erase**`: `ms.erase(x)` deletes *all* copies. Use `ms.erase(ms.find(x))` for one.
+- **Min-Heap PQ**: `priority_queue<int, vector<int>, greater<>> pq;`
+- **Comparator**: `struct Cmp { bool operator()(auto a, auto b) { return a.second > b.second; } };`
+- **`unordered_map** Anti-Hack`: `mp.reserve(1 << 18); mp.max_load_factor(0.25);`
+- **`stringstream** (parse a line)`: `getline(cin >> ws, line); stringstream ss(line);`  
+  `string w; while (ss >> w) { ... }`
+- **Algorithms**:  
+  `nth_element(a.begin(), a.begin() + k, a.end())` ($O(N)$ avg)  
+  `a.erase(unique(all(a)), a.end())` (dedup sorted)  
+  `accumulate(all(a), 0LL)` (`0LL` avoids 32-bit overflow)
 
 ##### sublime_build
 ```json

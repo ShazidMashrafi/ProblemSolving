@@ -1,0 +1,8 @@
+\begin{itemize}
+    \setlength\itemsep{0.3em}
+    \item \textbf{Reset Only Up To $n$}: Loop \texttt{1..n} to clear \texttt{g[i]}, \texttt{dist[i]}, \texttt{vis[i]}; never \texttt{memset} full \texttt{MAXN} per testcase (avoids $O(T \cdot \text{MAXN})$ TLE).
+    \item \textbf{Read All Input Before Early Exit}: Always finish reading all $m$ edges before returning on impossible cases, or unread input corrupts the next testcase.
+    \item \textbf{Global Arrays vs Local Vectors}: Prefer global \texttt{g[N]} cleared up to $n$ (or pass \texttt{auto\& g} by reference to avoid $O(V+E)$ copies).
+    \item \textbf{2D Grid Reset}: \texttt{for (int i = 0; i < n; ++i) fill(dist[i], dist[i] + m, -1);} ($O(NM)$).
+    \item \textbf{8 MB Stack Judges (Toph / SPOJ)}: Recursive DFS on depth $\sim 10^5$ can stack overflow; use \texttt{dfs\_iter}.
+\end{itemize}

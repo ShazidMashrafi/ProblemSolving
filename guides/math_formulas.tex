@@ -1,0 +1,35 @@
+\subsection*{Combinatorics \& Sequences}
+\begin{itemize}
+    \setlength\itemsep{0.3em}
+    \item \textbf{Catalan Numbers}: $C_n = \frac{1}{n+1}\binom{2n}{n} = \binom{2n}{n} - \binom{2n}{n-1}$, $C_n = \sum_{i=0}^{n-1} C_i C_{n-1-i}$ ($C_0=1$).
+    Values: $1, 1, 2, 5, 14, 42, 132, 429, 1430, 4862$.
+    \textit{Models}: valid $2n$-brackets, $n$-node binary trees, grid paths not crossing diagonal, $(n+2)$-gon triangulations.
+    \item \textbf{Stars \& Bars}: $x_1 + \dots + x_k = n$: $x_i \ge 0 \implies \binom{n+k-1}{k-1}$; \quad $x_i \ge 1 \implies \binom{n-1}{k-1}$.
+    \item \textbf{Derangements} ($\pi(i) \ne i$): $D_n = (n-1)(D_{n-1}+D_{n-2}) = n D_{n-1} + (-1)^n \approx \left[\frac{n!}{e}\right]$.
+    Values: $D_0=1, D_1=0, D_2=1, D_3=2, D_4=9, D_5=44, D_6=265$.
+    \item \textbf{Sum Formulas}: $\sum_{i=1}^n i = \frac{n(n+1)}{2}$, \quad $\sum_{i=1}^n i^2 = \frac{n(n+1)(2n+1)}{6}$, \quad $\sum_{i=1}^n i^3 = \left(\frac{n(n+1)}{2}\right)^2$.
+    \item \textbf{Harmonic \& Geometric}: $\sum_{i=1}^n \frac{n}{i} = O(n \log n)$ (divisor/multiple loops); $\sum_{i=0}^{n-1} r^i = \frac{r^n - 1}{r - 1}$ ($r \ne 1$).
+    \item \textbf{Log Base Change ($\log_x y$)}: $\log_x y = \frac{\ln y}{\ln x} = \frac{\log_2 y}{\log_2 x}$ (\texttt{logl(y) / logl(x)}). Exact integer $\lfloor \log_x y \rfloor$: \texttt{int k = 0; while (y >= x) y /= x, k++;}
+\end{itemize}
+
+\subsection*{Number Theory \& Modulo}
+\begin{itemize}
+    \setlength\itemsep{0.3em}
+    \item \textbf{Modulo Rules}: $(a \pm b) \bmod m = ((a \bmod m) \pm (b \bmod m) + m) \bmod m$; $(a/b) \bmod m = a \cdot b^{m-2} \bmod m$ (prime $m$); $a \equiv b \pmod k \iff k \mid (a-b)$.
+    \item \textbf{Euler's Totient \& Theorem}: $\phi(n) = n \prod_{p|n} (1 - \frac{1}{p})$ (coprimes in $1..n$); $a^{\phi(m)} \equiv 1 \pmod m$ if $\gcd(a,m)=1$.
+    \item \textbf{Power Reduction}: For any $a, m$ and $b \ge \phi(m)$: $a^b \equiv a^{(b \bmod \phi(m)) + \phi(m)} \pmod m$ (works even if $\gcd(a,m) \ne 1$).
+    \item \textbf{Divisors} ($n = \prod p_i^{e_i}$): Count $d(n) = \prod (e_i + 1)$; \quad Sum $\sigma(n) = \prod \frac{p_i^{e_i+1}-1}{p_i-1}$; \quad Coprime sum ($n>1$): $\frac{n \cdot \phi(n)}{2}$.
+    \item \textbf{Lucas' Theorem} (prime $p$, base-$p$ digits $n_i, k_i$): $\binom{n}{k} \equiv \prod \binom{n_i}{k_i} \pmod p$.
+    \item \textbf{Legendre ($v_p(n!)$)}: $\sum_{k \ge 1} \lfloor n / p^k \rfloor$ (\texttt{while (n) \{ n /= p; e += n; \}}).
+    \item \textbf{Inclusion-Exclusion}: Multiples of $\{d_i\}$ in $1..N$: $\sum_{\emptyset \ne S} (-1)^{|S|+1} \lfloor N / \text{lcm}(S) \rfloor$; $\text{lcm}(a,b) = (a / \gcd(a,b)) \cdot b$.
+\end{itemize}
+
+\subsection*{Probability, Expected Value \& Misc}
+\begin{itemize}
+    \setlength\itemsep{0.3em}
+    \item \textbf{Linearity \& Indicators}: $E[X+Y] = E[X]+E[Y]$ always (even if dependent). If $X = \sum I_i$, $E[X] = \sum P(\text{event}_i)$. $\text{Var}(X) = E[X^2] - E[X]^2$.
+    \item \textbf{Tail Sum}: For $X \in \mathbb{Z}_{\ge 0}$, $E[X] = \sum_{k \ge 1} P(X \ge k)$. Max of $n$ fair $m$-sided dice: $\sum_{x=1}^m \left(1 - \left(\frac{x-1}{m}\right)^n\right)$.
+    \item \textbf{Distributions}: Geometric (1st success): $E = 1/p$; Neg. Binomial ($r$ successes): $E = r/p$; Uniform $\{a..b\}$: $E = (a+b)/2$.
+    \item \textbf{Josephus (1-indexed)}: $J(1,k)=0,\ J(n,k)=(J(n-1,k)+k) \bmod n$ ($+1$ for 1-idx). For $k=2$: $2(n - 2^{\lfloor \log_2 n \rfloor}) + 1$.
+    \item \textbf{XOR Basis Facts}: $n$ vectors, basis rank $r \implies 2^r$ distinct subset XORs; each representable value appears $2^{n-r}$ times ($2^{n-r}-1$ nonempty zero-XOR).
+\end{itemize}

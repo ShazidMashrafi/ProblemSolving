@@ -1,0 +1,7 @@
+\begin{itemize}
+    \setlength\itemsep{0.3em}
+    \item \textbf{Coordinate Compression}: \texttt{vector<ll> xs = a; sort(all(xs)); xs.erase(unique(all(xs)), xs.end()); auto id = [\&](ll x) \{ return lower\_bound(all(xs), x) - xs.begin(); \};} (include all queried/updated values first; preserves order, not distances).
+    \item \textbf{2D Prefix Sum} (1-indexed): Build \texttt{P[x][y] = a[x][y] + P[x-1][y] + P[x][y-1] - P[x-1][y-1]}. Query $(x_1,y_1)..(x_2,y_2)$: \texttt{P[x2][y2] - P[x1-1][y2] - P[x2][y1-1] + P[x1-1][y1-1]}.
+    \item \textbf{2D Difference Array} (offline rect add $+v$ on $(x_1,y_1)..(x_2,y_2)$): \texttt{D[x1][y1]+=v; D[x2+1][y1]-=v; D[x1][y2+1]-=v; D[x2+1][y2+1]+=v;}, then take 2D prefix sum.
+    \item \textbf{Choosing a DS}: Static min/max/gcd $\to$ \texttt{SparseTable} ($O(1)$); Point add + prefix/range sum $\to$ \texttt{BIT} / \texttt{SegTree}; Range update $\to$ \texttt{LazySeg}; Offline range freq $\to$ \texttt{Mo}; Static range count $\le x$ $\to$ \texttt{MSTree}; Dynamic/history $k$-th $\to$ \texttt{PST}.
+\end{itemize}

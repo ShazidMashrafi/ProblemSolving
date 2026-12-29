@@ -1,0 +1,35 @@
+\noindent Always use \texttt{1LL << i} for 64-bit shifts.
+
+\subsection*{Built-ins \& Binary Print}
+\begin{itemize}
+    \setlength\itemsep{0.2em}
+    \item \texttt{\_\_builtin\_popcountll(n)} --- count of set bits
+    \item \texttt{\_\_builtin\_clzll(n)} --- leading 0s (MSB = \texttt{63 - clzll(n)})
+    \item \texttt{\_\_builtin\_ctzll(n)} --- trailing 0s (LSB index, 0-idx)
+    \item \texttt{\_\_lg(n)} --- $\lfloor \log_2 n \rfloor$
+    \item \textbf{Print Binary}: \texttt{cout << bitset<32>(n) << '\textbackslash n';}
+\end{itemize}
+
+\subsection*{Bit Operations (64-bit)}
+\begin{itemize}
+    \setlength\itemsep{0.15em}
+    \item \textbf{Check}: \texttt{(n >> i) \& 1}
+    \item \textbf{Set}: \texttt{n | (1LL << i)}
+    \item \textbf{Clear}: \texttt{n \& \textasciitilde(1LL << i)}
+    \item \textbf{Toggle}: \texttt{n \textasciicircum{} (1LL << i)}
+    \item \textbf{Lowest Bit}: \texttt{n \& -n}
+    \item \textbf{Clear Lowest}: \texttt{n \& (n - 1)}
+    \item \textbf{$k$ Ones}: \texttt{(1LL << k) - 1}
+    \item \textbf{Power of 2}: \texttt{n > 0 \&\& !(n \& (n - 1))}
+\end{itemize}
+
+\subsection*{Loops, Identities \& Bitset}
+\begin{itemize}
+    \setlength\itemsep{0.2em}
+    \item \textbf{Iterate Set Bits}: \texttt{while (m) \{ int b = \_\_builtin\_ctzll(m); m \&= m - 1; \}}
+    \item \textbf{Iterate Submasks} ($O(3^n)$ total): \texttt{for (int s = m; s > 0; s = (s - 1) \& m) \{\}}
+    \item \textbf{Bit Identities}: $a + b = (a \oplus b) + 2(a \& b) = (a | b) + (a \& b)$ and $a \oplus b = (a | b) - (a \& b)$
+    \item \textbf{Prefix XOR}: \texttt{px[r + 1] \textasciicircum{} px[l]}
+    \item \textbf{\texttt{std::bitset<N>}} (fixed $N$, $\sim 64\times$ faster): \texttt{set}, \texttt{reset}, \texttt{flip}, \texttt{count}, \texttt{to\_ullong}
+    \item \textbf{Iterate Bitset 1s}: \texttt{for (int i = b.\_Find\_first(); i < N; i = b.\_Find\_next(i))}
+\end{itemize}

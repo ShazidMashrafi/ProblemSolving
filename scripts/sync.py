@@ -74,10 +74,14 @@ def tex_to_markdown(text: str) -> list[str]:
     depth = 0
     for raw_line in text.splitlines():
         line = raw_line.strip()
-        if not line or line == r"\noindent" or line.startswith(r"\setlength"):
+        if not line or line.startswith(r"\setlength"):
             if not line and out and out[-1] != "":
                 out.append("")
             continue
+        if line.startswith(r"\noindent"):
+            line = line[len(r"\noindent"):].lstrip()
+            if not line:
+                continue
         if line in (r"\begin{itemize}", r"\begin{enumerate}"):
             depth += 1
             continue
@@ -101,6 +105,10 @@ def tex_to_markdown(text: str) -> list[str]:
         elif depth > 0:
             prefix = "  " * depth
 
+        # Expand \textbf before splitting on $...$ so bold headings with math stay intact
+        line = re.sub(r"\\textbf\{\\texttt\{((?:[^}\\]|\\.)*)\}\}", r"**`\1`**", line)
+        line = re.sub(r"\\textbf\{((?:[^}\\]|\\.)*)\}", r"**\1**", line)
+
         # Split by $...$ so we don't alter math expressions
         parts = re.split(r"(\$[^$]+\$)", line)
         converted = []
@@ -112,13 +120,15 @@ def tex_to_markdown(text: str) -> list[str]:
                     converted.append(part)
                 continue
             p = part
-            # Handle \textbf{\texttt{...}} and inline macros
-            p = re.sub(r"\\textbf\{\\texttt\{([^}]*)\}\}", r"**`\1`**", p)
-            p = re.sub(r"\\textbf\{([^}]*)\}", r"**\1**", p)
-            p = re.sub(r"\\textit\{([^}]*)\}", r"*\1*", p)
-            p = re.sub(r"\\texttt\{([^}]*)\}", r"`\1`", p)
-            p = p.replace(r"\_", "_").replace(r"\&", "&")
+            # Handle inline macros
+            p = re.sub(r"\\textit\{((?:[^}\\]|\\.)*)\}", r"*\1*", p)
+            p = re.sub(r"\\texttt\{((?:[^}\\]|\\.)*)\}", r"`\1`", p)
+            p = p.replace(r"\_", "_").replace(r"\&", "&").replace(r"\%", "%")
             p = p.replace(r"\{", "{").replace(r"\}", "}")
+            p = p.replace(r"\textbackslash ", "\\").replace(r"\textbackslash", "\\")
+            p = p.replace(r"\textasciicircum{}", "^").replace(r"\textasciicircum", "^")
+            p = p.replace(r"\textasciitilde{}", "~").replace(r"\textasciitilde", "~")
+            p = p.replace(r"\textbar{}", "|").replace(r"\textbar", "|")
             p = p.replace("---", "—").replace("--", "–")
             if p.endswith(r"\\"):
                 p = p[:-2].rstrip() + "  "
@@ -145,8 +155,6 @@ def collect_guides() -> list[tuple[str, list[str]]]:
             body = tex_to_markdown(raw)
         elif fpath.suffix == ".json":
             body = ["```json", *[l.rstrip("\r\n") for l in raw.splitlines()], "```"]
-        elif fpath.name == "precompile_stdcpp.txt":
-            body = ["```text", *[l.rstrip("\r\n") for l in raw.splitlines()], "```"]
         else:
             body = ["```cpp", *[l.rstrip("\r\n") for l in raw.splitlines()], "```"]
         guides.append((fpath.stem, body))
