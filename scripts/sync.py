@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
-sync.py - Compiles snippets/*.cpp, templates/cpt.cpp, and debuggers/codebook_debug.h
-into cppSnippets.code-snippets (for VS Code & Antigravity IDE) and vjudge_codebook.md (for VJudge).
+sync.py - Compiles snippets/*.cpp plus target-specific templates and debuggers:
+  - cppSnippets.code-snippets (IDE): templates/template-system.cpp + debuggers/debug6.h
+  - vjudge_codebook.md (VJudge):     templates/template-codebook.cpp + debuggers/debug-codebook.h
+  - ~/latex/codebook/main.pdf:       2-pass pdflatex compile
 """
 
 import os
@@ -19,10 +21,16 @@ SNIPPETS_DIR = REPO_ROOT / "snippets"
 GUIDES_DIR = REPO_ROOT / "guides"
 OUTPUT_FILE = REPO_ROOT / "cppSnippets.code-snippets"
 OUTPUT_CODEBOOK = REPO_ROOT / "vjudge_codebook.md"
+CODEBOOK_DIR = Path.home() / "latex" / "codebook"
 
-EXTRA_SNIPPET_FILES = [
-    REPO_ROOT / "templates" / "cpt.cpp",
-    REPO_ROOT / "debuggers" / "codebook_debug.h",
+IDE_EXTRA_FILES = [
+    REPO_ROOT / "templates" / "template-system.cpp",
+    REPO_ROOT / "debuggers" / "debug6.h",
+]
+
+VJUDGE_EXTRA_FILES = [
+    REPO_ROOT / "templates" / "template-codebook.cpp",
+    REPO_ROOT / "debuggers" / "debug-codebook.h",
 ]
 
 EDITOR_SNIPPET_DIRS = [
@@ -212,22 +220,53 @@ def build_vjudge_codebook(snippets_dict: dict, guides: list[tuple[str, list[str]
     return "\n".join(lines).strip() + "\n"
 
 
-def save_snippets(snippets_dict):
-    """Saves dictionary to OUTPUT_FILE sorted by key and updates OUTPUT_CODEBOOK."""
-    sorted_dict = {k: snippets_dict[k] for k in sorted(snippets_dict.keys())}
+def save_snippets(ide_snippets, write_ide: bool = True, write_vjudge: bool = True):
+    """Saves IDE snippets to OUTPUT_FILE and/or VJudge codebook to OUTPUT_CODEBOOK."""
+    if write_ide:
+        sorted_ide = {k: ide_snippets[k] for k in sorted(ide_snippets.keys())}
+        with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
+            json.dump(sorted_ide, f, indent=4, ensure_ascii=False)
+        print(f"Updated snippets file: {OUTPUT_FILE.relative_to(REPO_ROOT)}")
 
-    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
-        json.dump(sorted_dict, f, indent=4, ensure_ascii=False)
-    print(f"Updated snippets file: {OUTPUT_FILE.relative_to(REPO_ROOT)}")
+    if write_vjudge:
+        ide_extra_keys = {p.stem for p in IDE_EXTRA_FILES}
+        vjudge_snippets = {k: v for k, v in ide_snippets.items() if k not in ide_extra_keys}
+        for extra_file in VJUDGE_EXTRA_FILES:
+            if extra_file.exists():
+                vjudge_snippets[extra_file.stem] = snippet_from_file(extra_file)
+        codebook_md = build_vjudge_codebook(vjudge_snippets, collect_guides())
+        with open(OUTPUT_CODEBOOK, "w", encoding="utf-8") as f:
+            f.write(codebook_md)
+        print(f"Updated VJudge codebook: {OUTPUT_CODEBOOK.relative_to(REPO_ROOT)}")
 
-    codebook_md = build_vjudge_codebook(sorted_dict, collect_guides())
-    with open(OUTPUT_CODEBOOK, "w", encoding="utf-8") as f:
-        f.write(codebook_md)
-    print(f"Updated VJudge codebook: {OUTPUT_CODEBOOK.relative_to(REPO_ROOT)}")
+
+def build_latex_codebook() -> bool:
+    """Compiles ~/latex/codebook/main.tex twice so LastPage resolves."""
+    main_tex = CODEBOOK_DIR / "main.tex"
+    if not main_tex.exists():
+        print(f"Skipping LaTeX codebook: {main_tex} not found.")
+        return False
+    if not shutil.which("pdflatex"):
+        print("Skipping LaTeX codebook: pdflatex not installed.")
+        return False
+
+    for _ in range(2):
+        res = subprocess.run(
+            ["pdflatex", "-interaction=nonstopmode", "main.tex"],
+            cwd=CODEBOOK_DIR,
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0:
+            print(f"Error compiling LaTeX codebook ({main_tex}); check {CODEBOOK_DIR / 'main.log'}")
+            return False
+
+    print(f"Updated LaTeX codebook: {CODEBOOK_DIR / 'main.pdf'}")
+    return True
 
 
-def full_build():
-    """Scans all snippet and extra files and builds both editor snippets and VJudge codebook."""
+def full_build(build_pdf: bool = True):
+    """Scans all snippet and extra files and builds editor snippets, VJudge codebook, and LaTeX PDF."""
     snippets = {}
     if not SNIPPETS_DIR.exists():
         print(f"Error: {SNIPPETS_DIR} does not exist.")
@@ -240,23 +279,26 @@ def full_build():
                 key = fpath.stem
                 snippets[key] = snippet_from_file(fpath)
 
-    # Include extra snippet files (e.g. templates/cpt.cpp, debuggers/codebook_debug.h)
-    for extra_file in EXTRA_SNIPPET_FILES:
+    # Include IDE extra snippet files (e.g. templates/template-system.cpp, debuggers/debug6.h)
+    for extra_file in IDE_EXTRA_FILES:
         if extra_file.exists():
             snippets[extra_file.stem] = snippet_from_file(extra_file)
 
     save_snippets(snippets)
     print(f"Successfully compiled {len(snippets)} snippets.")
+    if build_pdf:
+        build_latex_codebook()
     return snippets
 
 
-def incremental_update():
+def incremental_update(build_pdf: bool = True):
     """Updates only changed/added/deleted snippets based on git diff/status."""
     if not OUTPUT_FILE.exists() or not OUTPUT_CODEBOOK.exists():
-        return full_build()
+        return full_build(build_pdf=build_pdf)
 
-    extra_rel_paths = [str(p.relative_to(REPO_ROOT)) for p in EXTRA_SNIPPET_FILES]
-    diff_targets = ["snippets/", "guides/"] + extra_rel_paths
+    ide_extra_rel = {p.relative_to(REPO_ROOT) for p in IDE_EXTRA_FILES}
+    vjudge_extra_rel = {p.relative_to(REPO_ROOT) for p in VJUDGE_EXTRA_FILES}
+    diff_targets = ["snippets/", "guides/", "templates/", "debuggers/", "stress-testing/"]
 
     # Get git diff --cached (staged) files, or fall back to unstaged if empty
     res = subprocess.run(
@@ -286,32 +328,57 @@ def incremental_update():
         with open(OUTPUT_FILE, "r", encoding="utf-8") as f:
             snippets = json.load(f)
     except Exception:
-        return full_build()
+        return full_build(build_pdf=build_pdf)
 
-    changed = False
+    def is_core_snippet(rel_path: Path) -> bool:
+        return (
+            rel_path.suffix in [".cpp", ".h"]
+            and bool(rel_path.parts)
+            and rel_path.parts[0] == "snippets"
+        )
+
+    def is_ide_snippet(rel_path: Path) -> bool:
+        return is_core_snippet(rel_path) or (
+            rel_path.suffix in [".cpp", ".h"] and rel_path in ide_extra_rel
+        )
+
+    def is_vjudge_extra(rel_path: Path) -> bool:
+        return (
+            (bool(rel_path.parts) and rel_path.parts[0] == "guides")
+            or rel_path in vjudge_extra_rel
+        )
+
+    ide_changed = False
+    vjudge_changed = False
+    pdf_changed = False
     for line in diff_output.splitlines():
         parts = line.strip().split()
         if len(parts) < 2:
             continue
         status = parts[0]
+        pdf_changed = True
         # In case of rename: R100 old new
         if status.startswith("R") and len(parts) >= 3:
             old_path = Path(parts[1])
             new_path = Path(parts[2])
-            if old_path.suffix in [".cpp", ".h"]:
+            if is_ide_snippet(old_path):
                 snippets.pop(old_path.stem, None)
-                changed = True
-            if new_path.suffix in [".cpp", ".h"] and (REPO_ROOT / new_path).exists():
+                ide_changed = True
+            if is_ide_snippet(new_path) and (REPO_ROOT / new_path).exists():
                 snippets[new_path.stem] = snippet_from_file(REPO_ROOT / new_path)
-                changed = True
+                ide_changed = True
+            if is_core_snippet(old_path) or is_core_snippet(new_path):
+                vjudge_changed = True
+            if is_vjudge_extra(old_path) or is_vjudge_extra(new_path):
+                vjudge_changed = True
             continue
 
         file_rel = Path(parts[1])
-        if file_rel.parts and file_rel.parts[0] == "guides":
-            changed = True
-            print(f"Updated guide: {file_rel.stem}")
+        if is_vjudge_extra(file_rel):
+            vjudge_changed = True
+            print(f"Updated VJudge extra: {file_rel.stem}")
             continue
-        if file_rel.suffix not in [".cpp", ".h"]:
+        if not is_ide_snippet(file_rel):
             continue
 
         key = file_rel.stem
@@ -320,15 +387,21 @@ def incremental_update():
         if status == "D":
             if key in snippets:
                 del snippets[key]
-                changed = True
+                ide_changed = True
+                if is_core_snippet(file_rel):
+                    vjudge_changed = True
                 print(f"Removed snippet: {key}")
         elif full_path.exists():
             snippets[key] = snippet_from_file(full_path)
-            changed = True
+            ide_changed = True
+            if is_core_snippet(file_rel):
+                vjudge_changed = True
             print(f"Updated snippet: {key}")
 
-    if changed:
-        save_snippets(snippets)
+    if ide_changed or vjudge_changed:
+        save_snippets(snippets, write_ide=ide_changed, write_vjudge=vjudge_changed)
+    if pdf_changed and build_pdf:
+        build_latex_codebook()
 
 
 def setup_symlinks():
@@ -364,17 +437,20 @@ def setup_symlinks():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Sync snippets to VS Code / Antigravity IDE and export VJudge codebook")
+    parser = argparse.ArgumentParser(
+        description="Sync snippets to VS Code / Antigravity IDE, VJudge codebook, and LaTeX PDF"
+    )
     parser.add_argument("--symlink", action="store_true", help="Set up editor symlinks")
     parser.add_argument("--only-changed", action="store_true", help="Incrementally update changed files")
+    parser.add_argument("--no-pdf", action="store_true", help="Skip compiling LaTeX codebook PDF")
     args = parser.parse_args()
 
     if args.symlink:
         setup_symlinks()
     elif args.only_changed:
-        incremental_update()
+        incremental_update(build_pdf=not args.no_pdf)
     else:
-        full_build()
+        full_build(build_pdf=not args.no_pdf)
 
 
 if __name__ == "__main__":

@@ -6,10 +6,10 @@
 #### 📑 Table of Contents
 
 - **templates**
-  - [cpt](#cpt)
+  - [template-codebook](#template-codebook)
 
 - **debuggers**
-  - [codebook_debug](#codebook_debug)
+  - [debug-codebook](#debug-codebook)
 
 - **algorithms**
   - [binsearch](#binsearch)
@@ -88,7 +88,7 @@
 ---
 #### templates
 
-##### cpt
+##### template-codebook
 ```cpp
 #include <bits/stdc++.h>
 using namespace std;
@@ -134,7 +134,7 @@ signed main()
 ---
 #### debuggers
 
-##### codebook_debug
+##### debug-codebook
 ```cpp
 #include <bits/stdc++.h>
 using namespace std;
