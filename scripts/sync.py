@@ -161,8 +161,132 @@ def collect_guides() -> list[tuple[str, list[str]]]:
     return guides
 
 
+def parse_latex_codebook_layout() -> list[tuple[str, list[tuple[str, list[str]]]]] | None:
+    """Reads ~/latex/codebook/main.tex and returns chapters/sections in exact PDF order."""
+    main_tex = CODEBOOK_DIR / "main.tex"
+    if not main_tex.exists():
+        return None
+
+    lang_map = {"c++": "cpp", "cpp": "cpp", "bash": "bash", "json": "json"}
+    groups: list[tuple[str, list[tuple[str, list[str]]]]] = []
+    cur_items: list[tuple[str, list[str]]] | None = None
+    pending_title: str | None = None
+    included_stems: set[str] = set()
+
+    def add_item(default_title: str, body: list[str]):
+        nonlocal pending_title, cur_items
+        if cur_items is None:
+            cur_items = []
+            groups.append(("General", cur_items))
+        title = pending_title or default_title
+        pending_title = None
+        cur_items.append((title, body))
+
+    def read_code_block(fpath: Path, lang: str) -> list[str]:
+        with open(fpath, "r", encoding="utf-8", errors="replace") as f:
+            code = [l.rstrip("\r\n") for l in f]
+        return [f"```{lang}", *code, "```"]
+
+    with open(main_tex, "r", encoding="utf-8", errors="replace") as f:
+        for raw in f:
+            line = raw.strip()
+            if not line or line.startswith("%"):
+                continue
+
+            m = re.match(r"\\group\{(.+)\}", line)
+            if m:
+                group_name = m.group(1).replace(r"\&", "&").strip()
+                cur_items = []
+                groups.append((group_name, cur_items))
+                pending_title = None
+                continue
+
+            m = re.match(r"\\section\*\{(.+)\}", line)
+            if m:
+                pending_title = m.group(1).replace(r"\&", "&").strip()
+                continue
+
+            m = re.match(r"\\snip(?:\[([^\]]+)\])?\{([^}]+)\}", line)
+            if m:
+                lang = lang_map.get((m.group(1) or "cpp").strip().lower(), "cpp")
+                fpath = SNIPPETS_DIR / m.group(2).strip()
+                if fpath.exists():
+                    included_stems.add(fpath.stem)
+                    add_item(fpath.stem, read_code_block(fpath, lang))
+                continue
+
+            m = re.match(r"\\guidetex\{([^}]+)\}", line)
+            if m:
+                fpath = GUIDES_DIR / m.group(1).strip()
+                if fpath.exists():
+                    with open(fpath, "r", encoding="utf-8", errors="replace") as gf:
+                        add_item(fpath.stem, tex_to_markdown(gf.read()))
+                continue
+
+            m = re.match(r"\\guidecode(?:\[([^\]]+)\])?\{([^}]+)\}", line)
+            if m:
+                lang = lang_map.get((m.group(1) or "cpp").strip().lower(), "cpp")
+                fpath = GUIDES_DIR / m.group(2).strip()
+                if fpath.exists():
+                    add_item(fpath.stem, read_code_block(fpath, lang))
+                continue
+
+            m = re.match(r"\\lstinputlisting(?:\[language=([^\]]+)\])?\{\\basepath/([^}]+)\}", line)
+            if m:
+                lang = lang_map.get((m.group(1) or "cpp").strip().lower(), "cpp")
+                fpath = REPO_ROOT / m.group(2).strip()
+                if fpath.exists():
+                    add_item(fpath.stem, read_code_block(fpath, lang))
+                continue
+
+    # Append any snippet in snippets/ not listed in main.tex so nothing is silently dropped
+    missing = []
+    if SNIPPETS_DIR.exists():
+        for root, _, files in os.walk(SNIPPETS_DIR):
+            for fname in sorted(files):
+                if fname.endswith((".cpp", ".h")):
+                    fpath = Path(root) / fname
+                    if fpath.stem not in included_stems:
+                        missing.append((fpath.stem, read_code_block(fpath, "cpp")))
+    if missing:
+        groups.append(("Other Snippets", sorted(missing, key=lambda x: x[0])))
+
+    return groups
+
+
 def build_vjudge_codebook(snippets_dict: dict, guides: list[tuple[str, list[str]]] | None = None) -> str:
-    """Assembles Table of Contents and formatted codeblocks into a single Markdown file."""
+    """Assembles Table of Contents and formatted sections into a single Markdown file."""
+    lines = [
+        "### 📖 Competitive Programming Codebook",
+        "",
+        "#### 📑 Table of Contents",
+        "",
+    ]
+
+    layout = parse_latex_codebook_layout()
+    if layout is not None:
+        for group_name, items in layout:
+            if not items:
+                continue
+            lines.append(f"- **{group_name}**")
+            for title, _ in items:
+                lines.append(f"  - [{title}](#{generate_anchor(title)})")
+            lines.append("")
+
+        for group_name, items in layout:
+            if not items:
+                continue
+            lines.append("---")
+            lines.append(f"#### {group_name}")
+            lines.append("")
+            for title, body in items:
+                lines.append(f"##### {title}")
+                lines.extend(body)
+                lines.append("")
+
+        return "\n".join(lines).strip() + "\n"
+
+    # Fallback alphabetical layout when main.tex is unavailable
     categories = {}
     for key, snip in snippets_dict.items():
         desc = snip.get("description", "")
@@ -177,16 +301,6 @@ def build_vjudge_codebook(snippets_dict: dict, guides: list[tuple[str, list[str]
         categories.keys(),
         key=lambda c: (priority.index(c) if c in priority else 999, c),
     )
-
-    lines = [
-        "### 📖 Competitive Programming Codebook",
-        "",
-        "> Auto-generated from local snippets, templates, and debuggers.",
-        "> **Tip for Lab PCs during contests:** Use `Ctrl + F` to search snippet prefixes directly.",
-        "",
-        "#### 📑 Table of Contents",
-        "",
-    ]
 
     # Generate TOC
     for cat in sorted_cats:
@@ -352,7 +466,7 @@ def incremental_update(build_pdf: bool = True):
 
     def is_vjudge_extra(rel_path: Path) -> bool:
         return (
-            (bool(rel_path.parts) and rel_path.parts[0] == "guides")
+            (bool(rel_path.parts) and rel_path.parts[0] in ("guides", "stress-testing"))
             or rel_path in vjudge_extra_rel
         )
 
